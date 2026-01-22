@@ -180,6 +180,19 @@ while true; do
             echo "  ✓ Completed in ${DURATION}s"
             ;;
     esac
+
+    # Push changes after each iteration
+    # Use -u to set upstream (safe even if already set)
+    PUSH_OUTPUT=$(git push -u origin "$CURRENT_BRANCH" 2>&1)
+    PUSH_EXIT=$?
+    if [ $PUSH_EXIT -ne 0 ]; then
+        # Check if it's just "nothing to push" (exit code 1) vs real error
+        if echo "$PUSH_OUTPUT" | grep -q "Everything up-to-date\|nothing to commit"; then
+            : # Silently ignore "nothing to push"
+        else
+            echo "Warning: Failed to push: $PUSH_OUTPUT"
+        fi
+    fi
 done
 
 echo ""
