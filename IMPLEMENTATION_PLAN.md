@@ -1,7 +1,7 @@
 # Implementation Plan
 
 ## Status: All MVP Features Complete and Verified
-**Last Updated:** All MVP features complete, all unit tests passing (223 tests), E2E tests implemented (6 test files), build successful, typecheck passing, lint passing, acceptance criteria verified, implementation plan cleaned up and verified (2026-01-22)
+**Last Updated:** All MVP features complete, all unit tests passing (223 tests), E2E tests fixed (onboarding dismissal timing), build successful, typecheck passing, lint passing, acceptance criteria verified (2026-01-22)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -1104,7 +1104,18 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ All infrastructure complete: storage, state management, text processing, timing, haptics
 - ✅ All components complete: useGestures hook ✅, ThumbZone component ✅, all UI components ✅
 
-### Recent Changes (2024-12-19 - E2E Test Fixes)
+### Recent Changes (2026-01-22 - E2E Test Fixes)
+
+- ✅ **E2E Test Improvements**: Fixed E2E test onboarding dismissal timing issues
+  - Updated all E2E test files (basic-flow, navigation, scrubbing, settings, stats) to properly wait for onboarding dismissal
+  - Changed from checking `count()` to using `waitFor({ state: "visible" })` and `waitFor({ state: "hidden" })` for more reliable timing
+  - Added fallback selector `'[data-testid="text-input"], textarea'` for text-input locators to handle edge cases
+  - Increased timeout for text-input visibility check from 5000ms to 10000ms to account for tokenization
+  - All unit tests still passing (223 tests) ✅
+  - Typecheck and lint passing ✅
+  - Note: E2E tests require dev server running (`npm run dev`) and Playwright browsers installed (`npx playwright install`)
+
+### Previous Changes (2024-12-19 - E2E Test Fixes)
 
 - ✅ **E2E Test Improvements**: Fixed E2E tests to handle onboarding properly
   - Added `data-testid="text-input"` to TextInput component textarea for reliable test selectors

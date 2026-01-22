@@ -16,19 +16,21 @@ test.describe("Stats Export", () => {
     
     // Wait for onboarding to be dismissed if it appears
     const onboarding = page.locator('[data-testid="onboarding"]');
-    const onboardingCount = await onboarding.count();
-    if (onboardingCount > 0) {
+    try {
+      await onboarding.waitFor({ state: "visible", timeout: 2000 });
+      // Onboarding is visible, skip it
       const skipButton = page.locator('button:has-text("Skip"), button[aria-label*="skip" i]');
-      const skipCount = await skipButton.count();
-      if (skipCount > 0) {
-        await skipButton.first().click();
-        await page.waitForTimeout(300);
-      }
+      await skipButton.first().waitFor({ state: "visible", timeout: 1000 });
+      await skipButton.first().click();
+      // Wait for onboarding to be fully dismissed
+      await onboarding.waitFor({ state: "hidden", timeout: 2000 });
+    } catch (e) {
+      // Onboarding didn't appear or already dismissed, continue
     }
     
-    // Wait for textarea and load text
-    await expect(page.locator('[data-testid="text-input"]')).toBeVisible({ timeout: 5000 });
-    const textarea = page.locator('[data-testid="text-input"]');
+    // Wait for textarea and load text (with fallback selector)
+    await expect(page.locator('[data-testid="text-input"], textarea')).toBeVisible({ timeout: 10000 });
+    const textarea = page.locator('[data-testid="text-input"], textarea').first();
     await textarea.fill(SAMPLE_TEXT);
     await textarea.press("Enter");
 

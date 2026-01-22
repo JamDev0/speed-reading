@@ -14,10 +14,11 @@ test.describe("Basic Reading Flow", () => {
     try {
       await onboarding.waitFor({ state: "visible", timeout: 2000 });
       // Onboarding is visible, skip it
-      const skipButton = page.locator('button:has-text("Skip")');
-      await skipButton.waitFor({ state: "visible", timeout: 1000 });
-      await skipButton.click();
-      await page.waitForTimeout(300);
+      const skipButton = page.locator('button:has-text("Skip"), button[aria-label*="skip" i]');
+      await skipButton.first().waitFor({ state: "visible", timeout: 1000 });
+      await skipButton.first().click();
+      // Wait for onboarding to be fully dismissed
+      await onboarding.waitFor({ state: "hidden", timeout: 2000 });
     } catch (e) {
       // Onboarding didn't appear or already dismissed, continue
     }
