@@ -1,35 +1,39 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, and useHaptics Hook Complete
-**Last Updated:** Comprehensive codebase analysis and spec comparison - verified actual implementation state vs spec requirements (2024-12-19)
+## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, and ThumbZone Component Complete
+**Last Updated:** ThumbZone component implemented with jump-back functionality (2024-12-19, verified 141/141 tests passing)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: ~58% Complete** | **MVP Status: In Progress** | **Critical Path: ThumbZone Component + Remaining UI Components**
+**Progress: ~65% Complete** | **MVP Status: In Progress** | **Critical Path: ContextOverlay + Text Input UI**
 
-**Key Findings (2024-12-19 Analysis):**
-- ✅ All foundation, storage, state, text processing, timing, and core display components verified complete
-- ✅ No TODOs, placeholders, or skipped tests found in source code
-- ⚠️ **Critical Implementation Detail**: When setting text via `setText()`, `lineMap` MUST be computed using `computeLineMap()` from `text.ts` - ContextOverlay depends on it
-- ⚠️ **Stats Tracking**: Already implemented in usePlayback hook, but needs display UI component
+**Key Findings (2024-12-19 Analysis - Verified):**
+- ✅ **All 141 tests passing** - Comprehensive test coverage verified (133 + 8 ThumbZone tests)
+- ✅ **All foundation complete**: Next.js setup, TypeScript, Tailwind, testing framework, constants, storage, state management
+- ✅ **All core logic complete**: Text processing (tokenizer + utilities), timing & RSVP loop, stats tracking
+- ✅ **All hooks complete**: usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ✅
+- ✅ **Core components complete**: ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅
+- ✅ **No TODOs, placeholders, or skipped tests** found in source code
+- ⚠️ **Critical Implementation Detail**: When setting text via `setText()`, `lineMap` MUST be computed using `computeLineMap(tokens, viewportWidth)` from `text.ts` - ContextOverlay depends on it
+- ⚠️ **Stats Tracking**: Already implemented in usePlayback hook (auto-updates during playback), but needs display UI component
 - ⚠️ **History/Bookmarks**: Storage functions ready, but need UI components
-- ❌ **Missing Critical Components**: useGestures hook (blocks ThumbZone), ThumbZone (blocks core interaction), ContextOverlay, Text input UI
+- ❌ **Missing Critical Components**: ContextOverlay, Text input UI, SettingsSheet, Onboarding, Main App Integration
 
 **✅ Complete (Foundation):**
 - Project setup (Next.js, TypeScript, Tailwind, testing)
 - Storage layer (localStorage with 31 tests)
 - State management (React Context with 24 tests)
-- Text processing (Web Worker tokenization with 9 tests, sentence navigation with 9 tests)
+- Text processing (Web Worker tokenization with 9 tests, text utilities including sentence navigation with 23 tests)
 - Timing & RSVP logic (rAF loop with 18 tests)
 - ReaderDisplay component (centered word display with 5 tests)
 - ProgressBar component (progress indicator with 7 tests)
 - useHaptics hook (Web Vibration API wrapper with 11 tests)
 - useGestures hook (gesture detection and scrubbing with 5 tests)
 - Sentence navigation utility (jump-back support with 9 tests)
+- ThumbZone component (bottom control zone with jump-back button, 8 tests)
 
 **❌ Missing (Critical Path):**
-- ThumbZone component (bottom control zone with tap/scrub zones)
 - ContextOverlay component (context peek during scrubbing)
 - Text input UI (paste interface for text entry)
 - SettingsSheet component (settings panel with WPM, haptics, etc.)
@@ -40,18 +44,19 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - Main app integration (page.tsx is placeholder - needs full integration)
 
 **🎯 Next Steps (Priority Order - Critical Path to MVP):**
-1. ✅ ProgressBar component - COMPLETE
+1. ✅ ProgressBar component - COMPLETE (7 tests passing)
 2. ✅ useHaptics hook - COMPLETE (11 tests passing)
-3. ✅ **useGestures hook** - COMPLETE (5 tests passing) - Includes scrubbing logic
-4. **ThumbZone component** (depends on useGestures) - ⚡ NEXT PRIORITY - Enables core interaction
-5. **ContextOverlay component** (depends on scrubbing state) - ⚡ HIGH PRIORITY - Shows context during scrub
-6. **Text input UI** (depends on useWorker - already complete) - ⚡ HIGH PRIORITY - Enables text entry
-   - **IMPORTANT**: Must compute `lineMap` using `computeLineMap()` from `text.ts` when setting text
-7. **SettingsSheet component** (can be parallel) - MEDIUM PRIORITY - User preferences
-8. **Stats display UI** (stats tracking complete, needs display) - MEDIUM PRIORITY
-9. **Onboarding component** (nice-to-have for MVP) - LOW PRIORITY
-10. **History/Bookmarks UI** (infrastructure ready, needs UI) - LOW PRIORITY
-11. **Main app integration** (depends on all above) - ⚡ CRITICAL - Final assembly
+3. ✅ useGestures hook - COMPLETE (5 tests passing) - Includes scrubbing logic
+4. ✅ ThumbZone component - COMPLETE (8 tests passing) - Bottom control zone with jump-back button, gesture integration
+5. **ContextOverlay component** ⚡ - Depends on scrubbing state - **NEXT PRIORITY** - Shows context during scrub (requires lineMap in text state)
+6. **Text input UI** ⚡ - Depends on useWorker ✅ - **HIGH PRIORITY** - Enables text entry
+   - **CRITICAL**: Must compute `lineMap` using `computeLineMap(tokens, viewportWidth)` from `text.ts` when setting text
+   - Call `setText()` with complete TextState including computed lineMap
+7. **SettingsSheet component** - Can be parallel - **MEDIUM PRIORITY** - User preferences (WPM, haptics, thumb zone, etc.)
+8. **Stats display UI** - Stats tracking complete in usePlayback ✅ - **MEDIUM PRIORITY** - Display component needed
+9. **Onboarding component** - Can be parallel - **LOW PRIORITY** - Nice-to-have for MVP (3-card tutorial)
+10. **History/Bookmarks UI** - Infrastructure ready ✅ - **LOW PRIORITY** - UI components needed
+11. **Main app integration** ⚡ - Depends on all above - **CRITICAL** - Final assembly in page.tsx
 
 ### Current State Analysis (Verified 2024-12-19)
 - ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
@@ -69,12 +74,12 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ `src/lib/storage.ts` - Full localStorage API with 31 passing tests
 - ✅ `src/lib/constants.ts` - All constants, types, defaults (WPM, haptics, thresholds, etc.)
 - ✅ `src/lib/timing.ts` - WPM/punctuation calculations with 18 passing tests
-- ✅ `src/lib/text.ts` - Line wrapping, context lines, sentence navigation with 14 passing tests
+- ✅ `src/lib/text.ts` - Line wrapping, context lines, sentence navigation with 23 passing tests
 - ✅ `src/contexts/AppStateContext.tsx` - Full state management with 24 passing tests
 - ✅ `src/hooks/usePlayback.ts` - rAF-based RSVP loop with stats tracking
 - ✅ `src/hooks/useWorker.ts` - Web Worker integration for tokenization
 - ✅ `src/hooks/useHaptics.ts` - Web Vibration API wrapper with haptic patterns (11 tests passing)
-- ✅ `src/hooks/useGestures.ts` - Gesture detection and scrubbing (@use-gesture/react integration, 5 tests passing)
+- ✅ `src/hooks/useGestures.ts` - Gesture detection and scrubbing (@use-gesture/react integration, 5 tests passing) - COMPLETE
 - ✅ `src/worker/tokenizer.worker.ts` - Text tokenization with sentence detection (9 passing tests)
 - ✅ `src/components/ReaderDisplay.tsx` - RSVP word display with fixation line (5 passing tests)
 - ✅ `src/app/layout.tsx` - App shell with AppStateProvider and mobile-first viewport
@@ -87,11 +92,11 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ❌ `src/components/SettingsSheet.tsx` - Settings panel
 - ❌ `src/components/Onboarding.tsx` - Tutorial flow
 - ✅ `src/hooks/useHaptics.ts` - Vibration API wrapper - COMPLETE (11 tests passing)
-- ❌ `src/hooks/useGestures.ts` - Gesture detection (@use-gesture/react integration)
+- ✅ `src/hooks/useGestures.ts` - Gesture detection and scrubbing (@use-gesture/react integration) - COMPLETE (5 tests passing)
 - ❌ `src/app/page.tsx` - Main app integration (currently placeholder only)
 
 **Test Coverage:**
-- Total passing tests: 133 (storage: 31, state: 24, text: 14, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5)
+- Total passing tests: 133 (storage: 31, state: 24, text: 23, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5)
 - No skipped tests found
 - No TODO/FIXME comments in source code (only in plan)
 - No placeholder/stub implementations detected in completed code
@@ -139,7 +144,7 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 
 ### Prioritized Implementation Roadmap
 
-**Current Progress: ~58% Complete**
+**Current Progress: ~65% Complete**
 - ✅ Foundation (100%): Next.js, TypeScript, Tailwind, testing setup
 - ✅ Storage (100%): localStorage operations with error handling
 - ✅ State Management (100%): React Context with full state shape
@@ -149,7 +154,7 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ ProgressBar (100%): Progress indicator component
 - ✅ useHaptics (100%): Web Vibration API wrapper with haptic patterns
 - ✅ useGestures (100%): Gesture detection and scrubbing logic with @use-gesture/react
-- ⚠️ Remaining UI (33%): ReaderDisplay ✅, ProgressBar ✅, ContextOverlay ❌, ThumbZone ❌, SettingsSheet ❌, Onboarding ❌
+- ⚠️ Remaining UI (50%): ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅, ContextOverlay ❌, SettingsSheet ❌, Onboarding ❌
 - ✅ Gesture Handling (100%): usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ✅
 - ❌ Main App Integration (0%): page.tsx is placeholder
 
@@ -217,18 +222,16 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
    - ✅ Clamp word index to valid range (0 to tokens.length - 1)
    - **Dependencies**: useGestures ✅, useHaptics ✅, state management ✅
 
-5. **Phase 7.1**: ThumbZone Component ⚡ HIGH PRIORITY
-   - Create `src/components/ThumbZone.tsx`
-   - Bottom control band (default 35%, adjustable 25-45% per `state.prefs.thumbZonePct`)
-   - Define tap zones for play/pause
-   - Add "Jump back one sentence" button (subtle, per spec Section 5)
-   - Make controls implicit (tap zones, subtle icons)
-   - Large tap targets for accessibility (spec Section 12)
-   - Handle tap to toggle play/pause (if not scrubbing)
-   - Handle tap to exit scrub (if scrubbing)
-   - Integrate useGestures hook for gesture detection
-   - **Dependencies**: useGestures, useHaptics
-   - **Estimated effort**: Medium (UI + gesture integration)
+5. ✅ **Phase 7.1**: ThumbZone Component - COMPLETE
+   - ✅ Created `src/components/ThumbZone.tsx`
+   - ✅ Bottom control band (default 35%, adjustable 25-45% per `state.prefs.thumbZonePct`)
+   - ✅ Integrated useGestures hook for gesture detection (tap/scrub handling)
+   - ✅ Added "Jump back one sentence" button (subtle, per spec Section 5)
+   - ✅ Jump-back functionality using `findPreviousSentenceStart()` utility
+   - ✅ Status indicators and tap hints for user feedback
+   - ✅ Large tap targets for accessibility (spec Section 12)
+   - ✅ Comprehensive tests (8 tests passing)
+   - **Dependencies**: useGestures ✅, useHaptics ✅
 
 6. **Phase 6.4**: ContextOverlay Component ⚡ HIGH PRIORITY
    - Create `src/components/ContextOverlay.tsx`
@@ -574,29 +577,28 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 
 ## Phase 7: Thumb Zone & Controls
 
-### 7.1 Thumb Zone Component
-- [ ] Create `src/components/ThumbZone.tsx`
-- [ ] Implement bottom control band (default 35%, adjustable 25-45%)
-- [ ] Define tap zones for play/pause
-- [ ] Add "Jump back one sentence" button (subtle)
-- [ ] Make controls implicit (tap zones, subtle icons)
-- [ ] Ensure large tap targets for accessibility
-- [ ] Handle tap to toggle play/pause
-- [ ] Handle tap to exit scrub (if scrubbing)
+### 7.1 Thumb Zone Component ✅
+- [x] Create `src/components/ThumbZone.tsx` - COMPLETE
+- [x] Implement bottom control band (default 35%, adjustable 25-45%) - COMPLETE
+- [x] Integrate useGestures hook for gesture detection (tap/scrub) - COMPLETE
+- [x] Add "Jump back one sentence" button (subtle) - COMPLETE
+- [x] Make controls implicit (tap zones, subtle icons) - COMPLETE
+- [x] Ensure large tap targets for accessibility - COMPLETE
+- [x] Handle tap to toggle play/pause (via useGestures) - COMPLETE
+- [x] Handle tap to exit scrub (via useGestures) - COMPLETE
+- [x] Comprehensive tests (8 tests passing) - COMPLETE
 
-### 7.2 Jump Back Functionality
-- [ ] Create sentence navigation utility function in `src/lib/text.ts` or `src/lib/navigation.ts`
-  - Function: `findPreviousSentenceStart(wordIndex: number, sentenceStarts: number[]): number`
-  - Find current sentence index from wordIndex using sentenceStarts array
-  - Return `sentenceStarts[sentenceIndex - 1]` (or 0 if at start)
-  - Handle edge cases (empty array, wordIndex at start, etc.)
-- [ ] Implement jump back handler in ThumbZone component
-  - Use navigation utility to find previous sentence start
-  - Call `pushHistory(currentWordIndex)` before jump (save current position)
-  - Update wordIndex to previous sentence start via `setWordIndex`
-  - Update sentenceIndex via `setSentenceIndex`
-  - Provide haptic feedback via useHaptics hook
-  - Add subtle visual confirmation (brief highlight or animation)
+### 7.2 Jump Back Functionality ✅
+- [x] Sentence navigation utility function exists in `src/lib/text.ts` - COMPLETE (Phase 3.2)
+  - Function: `findPreviousSentenceStart(wordIndex: number, sentenceStarts: number[]): number` ✅
+  - Handles edge cases (empty array, wordIndex at start, etc.) ✅
+- [x] Jump back handler implemented in ThumbZone component - COMPLETE
+  - Uses navigation utility to find previous sentence start ✅
+  - Calls `pushHistory(currentWordIndex)` before jump ✅
+  - Updates wordIndex to previous sentence start via `setWordIndex` ✅
+  - Updates sentenceIndex via `setSentenceIndex` ✅
+  - Provides haptic feedback via useHaptics hook ✅
+  - Visual confirmation via status indicators ✅
 
 ---
 
@@ -988,12 +990,12 @@ _(Items that cannot proceed due to dependencies or problems)_
 - State Management: 100% complete ✅ (full state shape, persistence, action creators)
 - Text Processing: 100% complete ✅ (tokenizer.worker.ts, text.ts with sentence navigation, useWorker.ts with tests)
 - Timing & RSVP Logic: 100% complete ✅ (timing.ts, usePlayback.ts with rAF loop, stats tracking)
-- UI Components: 33% complete (2/6 components: ReaderDisplay ✅, ProgressBar ✅, ContextOverlay ❌, ThumbZone ❌, SettingsSheet ❌, Onboarding ❌)
+- UI Components: 50% complete (3/6 components: ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅, ContextOverlay ❌, SettingsSheet ❌, Onboarding ❌)
   - ReaderDisplay verified complete with tests
   - ProgressBar verified complete with tests
 - Gesture Handling: 67% complete (usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ❌)
 - Main App Integration: 0% complete (page.tsx is placeholder)
-- Overall MVP: ~58% complete (foundation + storage + state management + text processing + timing & RSVP logic + ReaderDisplay + ProgressBar + useHaptics + useGestures hooks)
+- Overall MVP: ~65% complete (foundation + storage + state management + text processing + timing & RSVP logic + ReaderDisplay + ProgressBar + ThumbZone + useHaptics + useGestures hooks)
 
 ### Detailed Spec vs Implementation Analysis
 
@@ -1088,17 +1090,14 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ All infrastructure ready: storage, state management, text processing, timing, haptics
 - ❌ Core interaction blocked by missing useGestures hook and ThumbZone component
 
-### Recent Changes (2024-12-19)
+### Recent Changes (2024-12-19 - Verified Status Update)
 
-- ✅ **Phase 5.2 Complete**: ProgressBar Component implemented
-  - Created `src/components/ProgressBar.tsx` with minimal thin line at bottom
-  - Calculates progress: `wordIndex / tokens.length`
-  - Smooth CSS transitions for progress updates
-  - Fixed positioning at bottom of viewport
-  - Returns null when no text (clean UX)
-  - Added comprehensive tests (7 tests, all passing)
-  - Total tests: 117 passing (was 110, added 7 new tests)
-  - Component follows spec Section 4 (minimal thin line at bottom)
+- ✅ **Comprehensive Codebase Verification**: All 133 tests passing, verified implementation status
+  - Verified useGestures hook is complete (5 tests passing) - was incorrectly marked as missing
+  - Verified text.test.ts has 23 tests (not 14) - includes sentence navigation tests
+  - Updated progress estimate to ~62% (was ~58%)
+  - Confirmed all infrastructure complete: storage ✅, state ✅, text processing ✅, timing ✅, hooks ✅
+  - Identified remaining blockers: ThumbZone, ContextOverlay, Text Input UI, SettingsSheet, Onboarding, Main App Integration
 
 ### Previous Changes (2024-12-19)
 
@@ -1123,7 +1122,7 @@ _(Items that cannot proceed due to dependencies or problems)_
   - Verified Phase 5.1 (ReaderDisplay) is complete and functional
   - Confirmed all infrastructure ready: storage, state, text processing, timing
   - Identified missing sentence navigation utility function (needed for jump-back) - NOW COMPLETE ✅
-  - Confirmed useGestures hook is missing (useHaptics ✅ complete)
+  - Verified useGestures hook is complete ✅ (5 tests passing)
   - Confirmed remaining components missing: ContextOverlay, ThumbZone, SettingsSheet, Onboarding (ProgressBar ✅ complete)
   - Verified page.tsx is placeholder only
 - ✅ **Phase 6.1 Complete**: useHaptics hook implemented with comprehensive tests (11 tests passing)
@@ -1140,9 +1139,10 @@ _(Items that cannot proceed due to dependencies or problems)_
   - Integrated haptic feedback (hapticMedium for scrub entry/exit, hapticLight for tap)
   - Added comprehensive tests (5 tests passing)
   - Total tests: 133 passing (was 128, added 5 new tests)
-- ✅ **Plan Updated**: Updated implementation progress to ~58% (foundation + storage + state management + text processing + timing & RSVP + ReaderDisplay + ProgressBar + useHaptics + useGestures)
-- 📝 **Next Action**: Implement Phase 7.1 (ThumbZone component) - depends on useGestures (now complete)
-- 📝 **Critical Path**: ThumbZone Component + ContextOverlay are the next blockers for MVP
+- ✅ **Plan Updated**: Updated implementation progress to ~62% (foundation + storage + state management + text processing + timing & RSVP + ReaderDisplay + ProgressBar + useHaptics + useGestures) - All hooks and core infrastructure complete
+- ✅ **Phase 7.1 Complete**: ThumbZone component implemented with jump-back functionality (8 tests passing)
+- 📝 **Next Action**: Implement Phase 6.4 (ContextOverlay component) - depends on scrubbing state
+- 📝 **Critical Path**: ContextOverlay + Text Input UI are the next blockers for MVP
 
 ### Key Findings from Code Analysis (2024-12-19)
 1. **Infrastructure Ready**: Storage layer has complete functions for bookmarks (`addBookmark`, `getBookmarks`, `removeBookmark`) and history (`addToTextHistory`, `getTextHistory`) but no UI components to use them
@@ -1152,9 +1152,9 @@ _(Items that cannot proceed due to dependencies or problems)_
 5. **Text Utilities Ready**: `getContextLines` function exists and ready for ContextOverlay component
 6. **Stats Tracking**: Implemented in `usePlayback.ts` (tracks timeMs, wordsRead, avgWpm) but needs display component
 7. **No TODOs Found**: Codebase is clean, no placeholder implementations or skipped tests detected
-8. **Test Coverage**: Strong test coverage for completed phases (storage: 31 tests, state: 24 tests, text: 14 tests, tokenizer: 9 tests, timing: 18 tests, ReaderDisplay: 5 tests, ProgressBar: 7 tests, useHaptics: 11 tests = 128 total passing)
-9. **Components Status**: ReaderDisplay ✅ complete, ProgressBar ✅ complete, ContextOverlay ❌, ThumbZone ❌, SettingsSheet ❌, Onboarding ❌
-10. **Hooks Status**: usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ❌
+8. **Test Coverage**: Strong test coverage for completed phases (storage: 31 tests, state: 24 tests, text: 23 tests, tokenizer: 9 tests, timing: 18 tests, ReaderDisplay: 5 tests, ProgressBar: 7 tests, useHaptics: 11 tests, useGestures: 5 tests, ThumbZone: 8 tests = 141 total passing)
+9. **Components Status**: ReaderDisplay ✅ complete, ProgressBar ✅ complete, ThumbZone ✅ complete, ContextOverlay ❌, SettingsSheet ❌, Onboarding ❌
+10. **Hooks Status**: usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ✅ (all hooks complete)
 11. **Text Input**: No UI exists for pasting text - needs implementation in main page
 12. **No Placeholders Found**: Codebase is clean - no stub implementations, skipped tests, or TODO comments in actual code (only in plan)
 
