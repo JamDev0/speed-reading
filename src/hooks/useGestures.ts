@@ -1,0 +1,325 @@
+/**
+ * React hook for gesture detection and scrubbing
+ * Handles tap, hold-to-scrub, and thumb zone detection using @use-gesture/react
+ * 
+ * Features:
+ * - Tap detection for play/pause toggle
+ * - Hold-to-scrub with threshold (160ms)
+ * - Horizontal drag threshold (12px) for scrub activation
+ * - Thumb zone detection (bottom thumbZonePct%)
+ * - Word-by-word scrubbing based on drag distance
+ * - Haptic feedback integration
+ */
+
+"use client";
+
+import { useCallback, useRef, useEffect } from "react";
+import { useDrag } from "@use-gesture/react";
+import { useAppState } from "@/contexts/AppStateContext";
+import { useHaptics } from "@/hooks/useHaptics";
+import {
+  HOLD_THRESHOLD_MS,
+  DRAG_THRESHOLD_PX,
+  MIN_WPM,
+  MAX_WPM,
+} from "@/lib/constants";
+
+/**
+ * Check if a Y coordinate is within the thumb zone
+ * @param y - Y coordinate (from top of viewport)
+ * @param viewportHeight - Viewport height in pixels
+ * @param thumbZonePct - Thumb zone percentage (25-45%)
+ * @returns true if Y is in thumb zone
+ */
+function isInThumbZone(
+  y: number,
+  viewportHeight: number,
+  thumbZonePct: number
+): boolean {
+  const thumbZoneStart = viewportHeight * (1 - thumbZonePct / 100);
+  return y >= thumbZoneStart;
+}
+
+/**
+ * Calculate scrub sensitivity multiplier based on user preference
+ * @param sensitivity - "low" | "medium" | "high"
+ * @returns Multiplier for drag distance (higher = more sensitive)
+ */
+function getScrubSensitivityMultiplier(
+  sensitivity: "low" | "medium" | "high"
+): number {
+  switch (sensitivity) {
+    case "low":
+      return 0.5;
+    case "medium":
+      return 1.0;
+    case "high":
+      return 1.5;
+    default:
+      return 1.0;
+  }
+}
+
+/**
+ * Calculate word index change based on drag distance, WPM, and chunk size
+ * @param dragDistance - Horizontal drag distance in pixels
+ * @param wpm - Words per minute
+ * @param chunkSize - "word" | "sentence"
+ * @param sensitivity - Scrub sensitivity multiplier
+ * @param tokensLength - Total number of tokens
+ * @returns Change in word index (positive for forward, negative for backward)
+ */
+function calculateWordIndexChange(
+  dragDistance: number,
+  wpm: number,
+  chunkSize: "word" | "sentence",
+  sensitivity: number,
+  tokensLength: number
+): number {
+  // Base movement rate: pixels per word
+  // Higher WPM = faster reading = more pixels needed per word
+  // Normalize to ~50px per word at 300 WPM
+  const basePixelsPerWord = (wpm / 300) * 50;
+  const adjustedPixelsPerWord = basePixelsPerWord / sensitivity;
+
+  // Calculate word change
+  let wordChange = Math.round(dragDistance / adjustedPixelsPerWord);
+
+  // For sentence chunk size, round to nearest sentence boundary
+  // (This will be handled by the component using this hook)
+  if (chunkSize === "sentence") {
+    // Still move word-by-word, but UI can snap to sentences
+    wordChange = Math.round(wordChange);
+  }
+
+  return wordChange;
+}
+
+/**
+ * Hook for gesture detection and scrubbing
+ * Returns gesture handlers and state for tap, hold, and drag interactions
+ * 
+ * @returns Object with gesture bind function and gesture state
+ */
+export function useGestures() {
+  const { state, setStatus, setWordIndex, setSentenceIndex } = useAppState();
+  const { hapticLight, hapticMedium } = useHaptics();
+
+  const {
+    playback,
+    position,
+    text,
+    prefs,
+  } = state;
+  const { status, wpm, chunkSize } = playback;
+  const { wordIndex } = position;
+  const { tokens, sentenceStarts } = text;
+  const { thumbZonePct, scrubSensitivity } = prefs;
+
+  // Refs to track gesture state
+  const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isScrubbingRef = useRef<boolean>(false);
+  const startWordIndexRef = useRef<number>(0);
+  const startDragXRef = useRef<number>(0);
+  const lastWordIndexRef = useRef<number>(0);
+
+  // Cleanup hold timer on unmount
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Handle tap (single tap without drag)
+  const handleTap = useCallback(() => {
+    if (status === "scrubbing") {
+      // Exit scrub mode on tap
+      setStatus("idle");
+      hapticMedium();
+      isScrubbingRef.current = false;
+    } else {
+      // Toggle play/pause
+      const newStatus = status === "playing" ? "idle" : "playing";
+      setStatus(newStatus);
+      hapticLight();
+    }
+  }, [status, setStatus, hapticLight, hapticMedium]);
+
+  // Handle scrub entry
+  const enterScrubMode = useCallback(() => {
+    if (status !== "scrubbing") {
+      setStatus("scrubbing");
+      hapticMedium();
+      isScrubbingRef.current = true;
+      startWordIndexRef.current = wordIndex;
+      lastWordIndexRef.current = wordIndex;
+    }
+  }, [status, setStatus, wordIndex, hapticMedium]);
+
+  // Handle scrub exit
+  const exitScrubMode = useCallback(() => {
+    if (status === "scrubbing") {
+      // Exit to idle if was idle, or playing if was playing
+      // For now, exit to idle (can be enhanced later)
+      setStatus("idle");
+      hapticMedium();
+      isScrubbingRef.current = false;
+    }
+  }, [status, setStatus, hapticMedium]);
+
+  // Update word index during scrub
+  const updateScrubPosition = useCallback(
+    (newWordIndex: number) => {
+      if (!isScrubbingRef.current) return;
+
+      // Clamp to valid range
+      const clampedIndex = Math.max(
+        0,
+        Math.min(newWordIndex, tokens.length - 1)
+      );
+
+      if (clampedIndex !== lastWordIndexRef.current) {
+        setWordIndex(clampedIndex);
+        lastWordIndexRef.current = clampedIndex;
+
+        // Update sentence index if we've crossed a sentence boundary
+        if (sentenceStarts.length > 0) {
+          const currentSentenceIndex = sentenceStarts.findIndex(
+            (start, idx) =>
+              clampedIndex >= start &&
+              (idx === sentenceStarts.length - 1 ||
+                clampedIndex < sentenceStarts[idx + 1])
+          );
+          if (currentSentenceIndex >= 0) {
+            setSentenceIndex(currentSentenceIndex);
+          }
+        }
+      }
+    },
+    [tokens.length, sentenceStarts, setWordIndex, setSentenceIndex]
+  );
+
+  // Gesture handler using @use-gesture/react
+  const bind = useDrag(
+    (state) => {
+      const {
+        down,
+        first,
+        last,
+        movement: [mx, my],
+        delta: [dx, dy],
+        initial: [initialX, initialY],
+        event,
+      } = state;
+
+      // Get viewport dimensions
+      const viewportHeight =
+        typeof window !== "undefined" ? window.innerHeight : 0;
+      const viewportWidth =
+        typeof window !== "undefined" ? window.innerWidth : 0;
+
+      // Check if interaction started in thumb zone
+      const inThumbZone = isInThumbZone(
+        initialY,
+        viewportHeight,
+        thumbZonePct
+      );
+
+      // Only process gestures in thumb zone
+      if (!inThumbZone) {
+        return;
+      }
+
+      // Handle gesture start
+      if (first) {
+        // Clear any existing hold timer
+        if (holdTimerRef.current) {
+          clearTimeout(holdTimerRef.current);
+          holdTimerRef.current = null;
+        }
+
+        startDragXRef.current = initialX;
+        startWordIndexRef.current = wordIndex;
+        lastWordIndexRef.current = wordIndex;
+        isScrubbingRef.current = false;
+
+        // Start hold timer - after threshold, we can enter scrub mode if horizontal drag occurs
+        holdTimerRef.current = setTimeout(() => {
+          // Mark that hold threshold has passed
+          // Actual scrub entry will happen when horizontal drag is detected
+          holdTimerRef.current = null;
+        }, HOLD_THRESHOLD_MS);
+      }
+
+      // Check for horizontal drag after hold threshold (during move, not first)
+      if (down && !isScrubbingRef.current && !first) {
+        const horizontalMovement = Math.abs(mx);
+        // Enter scrub mode if:
+        // 1. Hold threshold has passed (timer is null or fired)
+        // 2. Horizontal movement exceeds threshold
+        if (horizontalMovement >= DRAG_THRESHOLD_PX) {
+          // Check if hold threshold has passed
+          if (holdTimerRef.current === null) {
+            // Hold threshold passed, enter scrub mode
+            enterScrubMode();
+          }
+        }
+      }
+
+      // Handle scrubbing
+      if (down && isScrubbingRef.current) {
+        const horizontalDrag = mx; // Movement from start
+        const sensitivityMultiplier = getScrubSensitivityMultiplier(
+          scrubSensitivity
+        );
+
+        const wordChange = calculateWordIndexChange(
+          horizontalDrag,
+          wpm,
+          chunkSize,
+          sensitivityMultiplier,
+          tokens.length
+        );
+
+        const newWordIndex = startWordIndexRef.current + wordChange;
+        updateScrubPosition(newWordIndex);
+      }
+
+      // Handle gesture end
+      if (last) {
+        // Clear hold timer
+        if (holdTimerRef.current) {
+          clearTimeout(holdTimerRef.current);
+          holdTimerRef.current = null;
+        }
+
+        // If scrubbing, exit scrub mode
+        if (isScrubbingRef.current) {
+          exitScrubMode();
+        } else {
+          // Check if this was a tap (no significant movement)
+          const totalMovement = Math.sqrt(mx * mx + my * my);
+          if (totalMovement < DRAG_THRESHOLD_PX) {
+            handleTap();
+          }
+        }
+      }
+    },
+    {
+      // Only track horizontal movement for scrubbing
+      axis: "x",
+      // Prevent default touch behaviors
+      preventDefault: true,
+      // Threshold before drag starts
+      threshold: DRAG_THRESHOLD_PX,
+    }
+  );
+
+  return {
+    bind,
+    isScrubbing: isScrubbingRef.current || status === "scrubbing",
+  };
+}
