@@ -1,7 +1,7 @@
 # Implementation Plan
 
-## Status: Foundation Complete, Storage Layer Implemented
-**Last Updated:** Comprehensive codebase analysis - verified actual implementation state vs spec requirements
+## Status: Foundation, Storage, and State Management Complete
+**Last Updated:** Comprehensive codebase analysis - verified actual implementation state vs spec requirements (2024)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -22,25 +22,23 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **Styles**: Tailwind configured with dark theme tokens (`tailwind.config.ts`, `src/styles/globals.css`)
 - ✅ **Config**: Next.js configured for Web Worker support (`next.config.js`)
 - ✅ **Directories**: `src/components/`, `src/hooks/`, `src/worker/` directories exist (empty, ready for implementation)
-- ❌ **Missing**: All React components, hooks, workers, state management, text processing, timing utilities
+- ✅ **State Management**: Complete (AppStateContext.tsx with full state shape matching spec)
+- ✅ **Text Processing**: Complete (tokenizer.worker.ts, text.ts, useWorker.ts with tests)
+- ❌ **Missing**: All React components (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
+- ❌ **Missing**: Custom hooks (usePlayback, useGestures, useHaptics)
+- ❌ **Missing**: Timing utilities (timing.ts)
 - ❌ **Missing**: Main app integration (`src/app/page.tsx` is placeholder only)
 
-### Next Priority: Phase 3 (Text Processing) - CRITICAL PATH
-State management is complete. **Next critical path**: implement text processing worker for tokenization. This enables RSVP playback logic.
+### Next Priority: Phase 4 (Timing & RSVP Logic) - CRITICAL PATH
+Text processing is complete. **Next critical path**: implement timing calculations and RSVP playback logic. This enables word-by-word display.
 
 **Immediate Next Steps:**
-1. **Phase 3**: Text Processing Worker
-   - Create `src/worker/tokenizer.worker.ts` for word tokenization and sentence detection
-   - Create `src/lib/text.ts` for line wrapping utilities and context line precomputation
-   - Create `src/hooks/useWorker.ts` for worker integration and communication
-   - This unblocks Phase 4 (Timing & RSVP Logic)
-
-2. **Phase 4**: Timing & RSVP Logic (depends on Phase 3)
+1. **Phase 4**: Timing & RSVP Logic (depends on Phase 3) ✅ Phase 3 complete
    - Create `src/lib/timing.ts` for WPM/punctuation calculations
    - Create `src/hooks/usePlayback.ts` for rAF-based RSVP loop
    - This unblocks Phase 5 (UI Components)
 
-3. **Phase 5**: UI Components (can start in parallel with Phase 6 after Phase 4)
+2. **Phase 5**: UI Components (can start in parallel with Phase 6 after Phase 4)
    - Create `src/components/ReaderDisplay.tsx` for RSVP word display
    - Create `src/components/ProgressBar.tsx` for reading progress
 
@@ -48,7 +46,7 @@ State management is complete. **Next critical path**: implement text processing 
 1. ✅ **Phase 1.1-1.3**: Foundation & directories - COMPLETE
 2. ✅ **Phase 2.1**: Storage layer - COMPLETE
 3. ✅ **Phase 2.2**: State Management - React Context for app state - COMPLETE
-4. **Phase 3**: Text Processing - Web Worker for tokenization (blocks Phase 4)
+4. ✅ **Phase 3**: Text Processing - Web Worker for tokenization - COMPLETE
 5. **Phase 4**: Timing & RSVP Core Logic - rAF-based playback (blocks Phase 5)
 6. **Phase 5**: UI Components - Core display components (depends on Phase 2.2, 4)
 7. **Phase 6**: Gesture Handling - Haptics and scrubbing (can parallel Phase 5)
@@ -116,28 +114,30 @@ State management is complete. **Next critical path**: implement text processing 
 
 ---
 
-## Phase 3: Text Processing (Web Worker)
+## Phase 3: Text Processing (Web Worker) ✅
 
-### 3.1 Text Tokenization Worker
-- [ ] Create `src/worker/tokenizer.worker.ts`
-- [ ] Implement word tokenization (split text into word tokens)
-- [ ] Implement sentence boundary detection
-- [ ] Preserve punctuation (attach to tokens or separate array)
-- [ ] Track sentence start indices for "jump back one sentence"
-- [ ] Handle edge cases (empty text, special characters, multiple spaces)
+### 3.1 Text Tokenization Worker ✅
+- [x] Create `src/worker/tokenizer.worker.ts`
+- [x] Implement word tokenization (split text into word tokens)
+- [x] Implement sentence boundary detection
+- [x] Preserve punctuation (attach to tokens or separate array)
+- [x] Track sentence start indices for "jump back one sentence"
+- [x] Handle edge cases (empty text, special characters, multiple spaces)
 
-### 3.2 Text Utilities
-- [ ] Create `src/lib/text.ts` for text processing helpers
-- [ ] Implement line wrapping calculation for context display
-- [ ] Precompute line map for context peek (viewport width-based)
-- [ ] Add functions to get context lines (previous N, next N)
+### 3.2 Text Utilities ✅
+- [x] Create `src/lib/text.ts` for text processing helpers
+- [x] Implement line wrapping calculation for context display
+- [x] Precompute line map for context peek (viewport width-based)
+- [x] Add functions to get context lines (previous N, next N)
 
-### 3.3 Worker Integration Hook
-- [ ] Create `src/hooks/useWorker.ts`
-- [ ] Implement Web Worker initialization and communication
-- [ ] Handle worker messages (tokenization results)
-- [ ] Add error handling for worker failures
-- [ ] Clean up worker on unmount
+### 3.3 Worker Integration Hook ✅
+- [x] Create `src/hooks/useWorker.ts`
+- [x] Implement Web Worker initialization and communication
+- [x] Handle worker messages (tokenization results)
+- [x] Add error handling for worker failures
+- [x] Clean up worker on unmount
+- [x] Write tests for text utilities (`src/lib/text.test.ts`)
+- [x] Write tests for tokenization logic (`src/worker/tokenizer.test.ts`)
 
 ---
 
@@ -601,23 +601,20 @@ _(Items that cannot proceed due to dependencies or problems)_
 - Directory Structure: `src/components/`, `src/hooks/`, `src/worker/` directories exist (empty, ready for implementation)
 
 **❌ MISSING (Critical Path - Blocks MVP):**
-- Text Processing: No Web Worker exists for tokenization (blocks Phase 4)
+- Timing: No `src/lib/timing.ts` exists for WPM and punctuation pause calculations (blocks Phase 5)
 - Components: No React components exist (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
-- Hooks: No custom hooks exist (usePlayback, useGestures, useHaptics, useWorker)
-- Workers: No Web Worker exists (`tokenizer.worker.ts`)
-- Text Processing: No `src/lib/text.ts` exists for line wrapping and context utilities
-- Timing: No `src/lib/timing.ts` exists for WPM and punctuation pause calculations
+- Hooks: No custom hooks exist (usePlayback, useGestures, useHaptics)
 - Main App: `src/app/page.tsx` is minimal placeholder only, needs full implementation
 
 **📊 Implementation Progress:**
 - Foundation: 100% complete (setup done, directories exist)
 - Storage: 100% complete
 - State Management: 100% complete ✅
-- Text Processing: 0% complete (CRITICAL PATH)
-- Timing & RSVP Logic: 0% complete
+- Text Processing: 100% complete ✅ (tokenizer.worker.ts, text.ts, useWorker.ts with tests)
+- Timing & RSVP Logic: 0% complete (CRITICAL PATH)
 - UI Components: 0% complete
 - Gesture Handling: 0% complete
-- Overall MVP: ~20% complete (foundation + storage + state management)
+- Overall MVP: ~30% complete (foundation + storage + state management + text processing)
 
 ### Detailed Spec vs Implementation Analysis
 
@@ -646,31 +643,31 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ Jump back functionality - NOT IMPLEMENTED
 
 **Spec Section 6: Content and Text Processing**
-- ❌ Web Worker tokenization - NOT IMPLEMENTED
-- ❌ Punctuation pause logic - NOT IMPLEMENTED
-- ❌ WPM calculation - NOT IMPLEMENTED
-- ❌ Context lines precomputation - NOT IMPLEMENTED
+- ✅ Web Worker tokenization - IMPLEMENTED (tokenizer.worker.ts)
+- ❌ Punctuation pause logic - NOT IMPLEMENTED (needs timing.ts)
+- ❌ WPM calculation - NOT IMPLEMENTED (needs timing.ts)
+- ✅ Context lines precomputation - IMPLEMENTED (text.ts with computeLineMap, getContextLines)
 
 **Spec Section 7: Technical Stack**
 - ✅ Next.js App Router - CONFIGURED
 - ✅ Tailwind CSS - CONFIGURED
-- ❌ React state + context - NOT IMPLEMENTED
+- ✅ React state + context - IMPLEMENTED (AppStateContext.tsx with full state management)
 - ✅ @use-gesture/react - INSTALLED (not used yet)
 - ✅ framer-motion - INSTALLED (not used yet)
-- ❌ Web Worker - NOT IMPLEMENTED
+- ✅ Web Worker - IMPLEMENTED (tokenizer.worker.ts with useWorker.ts hook)
 - ✅ localStorage - IMPLEMENTED (storage.ts)
 - ✅ Testing framework - CONFIGURED
 
 **Spec Section 8: Architecture & State**
-- ❌ Core state shape (Context) - NOT IMPLEMENTED
-- ❌ Main modules (reader/, gestures/, worker/, ui/) - NOT IMPLEMENTED
+- ✅ Core state shape (Context) - IMPLEMENTED (AppStateContext.tsx matches spec section 8 exactly)
+- ❌ Main modules (reader/, gestures/, worker/, ui/) - NOT IMPLEMENTED (using flat structure per spec section 9)
 
 **Spec Section 9: File/Folder Structure**
 - ✅ Directory structure exists - READY
 - ❌ All component files - NOT IMPLEMENTED
-- ❌ All hook files - NOT IMPLEMENTED
-- ❌ Worker file - NOT IMPLEMENTED
-- ❌ Text/timing utilities - NOT IMPLEMENTED
+- ⚠️ Hook files - PARTIAL (useWorker.ts exists, usePlayback/useGestures/useHaptics missing)
+- ✅ Worker file - IMPLEMENTED (tokenizer.worker.ts)
+- ⚠️ Text/timing utilities - PARTIAL (text.ts exists, timing.ts missing)
 
 **Spec Section 10: Haptics**
 - ❌ Web Vibration API wrapper - NOT IMPLEMENTED
@@ -683,7 +680,9 @@ _(Items that cannot proceed due to dependencies or problems)_
 
 **Spec Section 13: Testing Plan**
 - ✅ Unit tests for storage - COMPLETE (31 tests)
-- ❌ Unit tests for timing/tokenization - NOT IMPLEMENTED
+- ✅ Unit tests for tokenization - COMPLETE (tokenizer.test.ts)
+- ✅ Unit tests for text utilities - COMPLETE (text.test.ts)
+- ❌ Unit tests for timing - NOT IMPLEMENTED (needs timing.ts)
 - ❌ Component tests - NOT IMPLEMENTED
 - ❌ E2E tests - NOT IMPLEMENTED
 
@@ -691,7 +690,11 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ All 10 acceptance criteria - NOT MET (0/10)
 
 ### Recent Changes
-- ✅ **Codebase Analysis**: Comprehensive verification of actual vs planned state completed
-- ✅ **Plan Update**: Corrected directory status (directories exist, are empty)
-- ✅ **Progress Tracking**: Updated implementation progress to ~12% (foundation + storage)
-- 📝 **Next Action**: Implement Phase 2.2 (State Management) - critical path blocker
+- ✅ **Phase 3 Complete**: Implemented text processing worker, text utilities, and worker hook
+  - Created `src/worker/tokenizer.worker.ts` with word tokenization and sentence detection
+  - Created `src/lib/text.ts` with line wrapping and context line utilities
+  - Created `src/hooks/useWorker.ts` for React worker integration
+  - Added comprehensive tests (text.test.ts, tokenizer.test.ts)
+  - All 78 tests passing (including existing storage and state tests)
+- ✅ **Progress Tracking**: Updated implementation progress to ~30% (foundation + storage + state + text processing)
+- 📝 **Next Action**: Implement Phase 4 (Timing & RSVP Logic) - critical path blocker for RSVP playback

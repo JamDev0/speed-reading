@@ -1,0 +1,150 @@
+/**
+ * Text processing utilities for line wrapping and context display
+ * Precomputes line maps for efficient context peek during scrubbing
+ */
+
+/**
+ * Calculate line wrapping for text based on viewport width
+ * Splits tokens into lines that fit within the specified width
+ * @param tokens - Array of word tokens
+ * @param viewportWidth - Width in pixels (defaults to typical mobile width)
+ * @param fontSize - Font size in pixels (defaults to 16px for context lines)
+ * @param padding - Horizontal padding in pixels (defaults to 32px total)
+ * @returns Array of lines, each line is a string of space-separated tokens
+ */
+export function computeLineMap(
+  tokens: string[],
+  viewportWidth: number = 375, // Typical mobile viewport width
+  fontSize: number = 16,
+  padding: number = 32
+): string[] {
+  if (tokens.length === 0) {
+    return [];
+  }
+
+  // Approximate character width (monospace approximation)
+  // Average character width is roughly 0.6 * fontSize for most fonts
+  const charWidth = fontSize * 0.6;
+  const availableWidth = viewportWidth - padding;
+
+  const lines: string[] = [];
+  let currentLine: string[] = [];
+  let currentLineWidth = 0;
+
+  for (const token of tokens) {
+    // Calculate width needed for this token (including space before it)
+    const spaceWidth = currentLine.length > 0 ? charWidth : 0; // Space before token if not first
+    const tokenWidth = token.length * charWidth;
+    const totalWidth = currentLineWidth + spaceWidth + tokenWidth;
+
+    if (totalWidth > availableWidth && currentLine.length > 0) {
+      // Current line is full, start a new line
+      lines.push(currentLine.join(" "));
+      currentLine = [token];
+      currentLineWidth = tokenWidth;
+    } else {
+      // Add token to current line
+      currentLine.push(token);
+      currentLineWidth = totalWidth;
+    }
+  }
+
+  // Add the last line if it has content
+  if (currentLine.length > 0) {
+    lines.push(currentLine.join(" "));
+  }
+
+  return lines;
+}
+
+/**
+ * Get context lines around a specific word index
+ * Returns previous N and next N lines based on the word's position
+ * @param lineMap - Precomputed line map (array of line strings)
+ * @param wordIndex - Current word index
+ * @param tokens - Array of tokens to map word index to line
+ * @param contextLines - Number of lines to show before and after (default 5)
+ * @returns Object with previousLines and nextLines arrays
+ */
+export function getContextLines(
+  lineMap: string[],
+  wordIndex: number,
+  tokens: string[],
+  contextLines: number = 5
+): { previousLines: string[]; nextLines: string[]; currentLineIndex: number } {
+  if (lineMap.length === 0 || tokens.length === 0) {
+    return {
+      previousLines: [],
+      nextLines: [],
+      currentLineIndex: 0,
+    };
+  }
+
+  // Find which line contains the current word index
+  let currentLineIndex = 0;
+  let tokenCount = 0;
+
+  for (let i = 0; i < lineMap.length; i++) {
+    const lineTokens = lineMap[i].split(/\s+/).filter((t) => t.length > 0);
+    const lineTokenCount = lineTokens.length;
+
+    if (tokenCount + lineTokenCount > wordIndex) {
+      currentLineIndex = i;
+      break;
+    }
+
+    tokenCount += lineTokenCount;
+  }
+
+  // Clamp currentLineIndex to valid range
+  currentLineIndex = Math.min(currentLineIndex, lineMap.length - 1);
+
+  // Get previous lines
+  const startIndex = Math.max(0, currentLineIndex - contextLines);
+  const previousLines = lineMap.slice(startIndex, currentLineIndex);
+
+  // Get next lines
+  const endIndex = Math.min(
+    lineMap.length,
+    currentLineIndex + contextLines + 1
+  );
+  const nextLines = lineMap.slice(currentLineIndex + 1, endIndex);
+
+  return {
+    previousLines,
+    nextLines,
+    currentLineIndex,
+  };
+}
+
+/**
+ * Find the line index that contains a given word index
+ * @param lineMap - Precomputed line map
+ * @param wordIndex - Word index to find
+ * @param tokens - Array of tokens
+ * @returns Line index, or -1 if not found
+ */
+export function findLineIndexForWord(
+  lineMap: string[],
+  wordIndex: number,
+  tokens: string[]
+): number {
+  if (lineMap.length === 0 || tokens.length === 0 || wordIndex < 0) {
+    return -1;
+  }
+
+  let tokenCount = 0;
+  for (let i = 0; i < lineMap.length; i++) {
+    const lineTokens = lineMap[i].split(/\s+/).filter((t) => t.length > 0);
+    const lineTokenCount = lineTokens.length;
+
+    if (tokenCount + lineTokenCount > wordIndex) {
+      return i;
+    }
+
+    tokenCount += lineTokenCount;
+  }
+
+  // Word index is beyond the last line
+  return lineMap.length - 1;
+}
