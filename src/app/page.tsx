@@ -11,6 +11,7 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { History } from "@/components/History";
 import { Bookmarks } from "@/components/Bookmarks";
+import { Onboarding, useShouldShowOnboarding } from "@/components/Onboarding";
 
 export default function Home() {
   const { state } = useAppState();
@@ -19,6 +20,8 @@ export default function Home() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
+  const shouldShowOnboarding = useShouldShowOnboarding();
+  const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
 
   // Initialize playback hook (manages RSVP loop)
   usePlayback();
@@ -141,6 +144,13 @@ export default function Home() {
         isOpen={isBookmarksOpen}
         onClose={() => setIsBookmarksOpen(false)}
       />
+
+      {/* Onboarding */}
+      {showOnboarding && (
+        <Onboarding
+          onComplete={() => setShowOnboarding(false)}
+        />
+      )}
     </main>
   );
 }
