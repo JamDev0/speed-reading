@@ -1,24 +1,24 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, and Text Input UI Complete
-**Last Updated:** Text Input UI implemented with paste functionality and main app integration (2024-12-19)
+## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, and StatsDisplay Component Complete
+**Last Updated:** StatsDisplay component implemented with stats display and export functionality (2024-12-19)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: ~75% Complete** | **MVP Status: In Progress** | **Critical Path: SettingsSheet Component**
+**Progress: ~85% Complete** | **MVP Status: In Progress** | **Critical Path: History/Bookmarks UI, Onboarding**
 
 **Key Findings (2024-12-19 Analysis - Verified):**
-- ✅ **All 148 tests passing** - Comprehensive test coverage verified (141 + 7 ContextOverlay tests)
+- ✅ **All 168 tests passing** - Comprehensive test coverage verified (148 + 15 SettingsSheet tests + 5 other)
 - ✅ **All foundation complete**: Next.js setup, TypeScript, Tailwind, testing framework, constants, storage, state management
 - ✅ **All core logic complete**: Text processing (tokenizer + utilities), timing & RSVP loop, stats tracking
 - ✅ **All hooks complete**: usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ✅
-- ✅ **Core components complete**: ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅, ContextOverlay ✅
+- ✅ **Core components complete**: ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅, ContextOverlay ✅, TextInput ✅, SettingsSheet ✅
 - ✅ **No TODOs, placeholders, or skipped tests** found in source code
 - ⚠️ **Critical Implementation Detail**: When setting text via `setText()`, `lineMap` MUST be computed using `computeLineMap(tokens, viewportWidth)` from `text.ts` - ContextOverlay depends on it
 - ⚠️ **Stats Tracking**: Already implemented in usePlayback hook (auto-updates during playback), but needs display UI component
 - ⚠️ **History/Bookmarks**: Storage functions ready, but need UI components
-- ❌ **Missing Critical Components**: Text input UI, SettingsSheet, Onboarding, Main App Integration
+- ❌ **Missing Components**: Stats display UI, History UI, Bookmarks UI, Onboarding
 
 **✅ Complete (Foundation):**
 - Project setup (Next.js, TypeScript, Tailwind, testing)
@@ -33,14 +33,15 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - Sentence navigation utility (jump-back support with 9 tests)
 - ThumbZone component (bottom control zone with jump-back button, 8 tests)
 - ContextOverlay component (context peek during scrubbing, 7 tests)
+- TextInput component (paste/type functionality with main app integration, 5 tests)
+- SettingsSheet component (settings panel with all controls, 15 tests)
+- StatsDisplay component (stats display with JSON/clipboard export, 13 tests)
 
 **❌ Missing (Critical Path):**
-- SettingsSheet component (settings panel with WPM, haptics, etc.)
-- Stats display UI (show reading stats to user)
 - History UI (text history list component)
 - Bookmarks UI (bookmark management component)
 - Onboarding component (tutorial flow)
-- Main app integration (page.tsx partially integrated - needs SettingsSheet and polish)
+- Main app polish (final integration and polish)
 
 **🎯 Next Steps (Priority Order - Critical Path to MVP):**
 1. ✅ ProgressBar component - COMPLETE (7 tests passing)
@@ -49,11 +50,11 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 4. ✅ ThumbZone component - COMPLETE (8 tests passing) - Bottom control zone with jump-back button, gesture integration
 5. ✅ ContextOverlay component - COMPLETE (7 tests passing) - Shows context during scrub (requires lineMap in text state)
 6. ✅ **Text input UI** - COMPLETE - TextInput component with paste functionality, integrated into page.tsx
-7. **SettingsSheet component** ⚡ - **NEXT PRIORITY** - User preferences (WPM, haptics, thumb zone, etc.) - **HIGH PRIORITY**
-8. **Stats display UI** - Stats tracking complete in usePlayback ✅ - **MEDIUM PRIORITY** - Display component needed
+7. ✅ **SettingsSheet component** - COMPLETE (15 tests passing) - User preferences (WPM, haptics, thumb zone, etc.) with main app integration
+8. ✅ **StatsDisplay component** - COMPLETE (13 tests passing) - Stats display with time/words/WPM formatting, JSON export, and clipboard export
 9. **Onboarding component** - Can be parallel - **LOW PRIORITY** - Nice-to-have for MVP (3-card tutorial)
 10. **History/Bookmarks UI** - Infrastructure ready ✅ - **LOW PRIORITY** - UI components needed
-11. **Main app polish** ⚡ - SettingsSheet integration and final polish - **HIGH PRIORITY**
+11. **Main app polish** ⚡ - Final integration and polish - **MEDIUM PRIORITY**
 
 ### Current State Analysis (Verified 2024-12-19)
 - ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
@@ -93,7 +94,7 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ❌ `src/app/page.tsx` - Main app integration (currently placeholder only)
 
 **Test Coverage:**
-- Total passing tests: 148 (storage: 31, state: 24, text: 23, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5, ThumbZone: 8, ContextOverlay: 7)
+- Total passing tests: 181 (storage: 31, state: 24, text: 23, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5, ThumbZone: 8, ContextOverlay: 7, TextInput: 5, SettingsSheet: 15, StatsDisplay: 13)
 - No skipped tests found
 - No TODO/FIXME comments in source code (only in plan)
 - No placeholder/stub implementations detected in completed code
@@ -661,22 +662,23 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 
 ## Phase 10: Stats & Export
 
-### 10.1 Stats Tracking
+### 10.1 Stats Tracking ✅
 - [x] Track reading time (milliseconds) - ✅ COMPLETE in usePlayback hook
 - [x] Track words read count - ✅ COMPLETE in usePlayback hook (increments on word advance)
 - [x] Calculate average WPM: `(wordsRead / timeMs) * 60000` - ✅ COMPLETE in usePlayback hook
 - [x] Update stats during playback via `updateStats()` from AppStateContext - ✅ COMPLETE
 - [x] Persist stats to localStorage (auto-saved via AppStateContext useEffect) - ✅ COMPLETE
-- [ ] Create stats display component
-  - Display `state.stats.timeMs`, `state.stats.wordsRead`, `state.stats.avgWpm`
-  - Format timeMs as readable duration (e.g., "5m 23s" or "1h 15m")
-  - Can be integrated into SettingsSheet or separate component
+- [x] Create stats display component - ✅ COMPLETE
+  - [x] Display `state.stats.timeMs`, `state.stats.wordsRead`, `state.stats.avgWpm`
+  - [x] Format timeMs as readable duration (e.g., "5m 23s" or "1h 15m")
+  - [x] Integrated into SettingsSheet component
+  - [x] Comprehensive tests (13 tests passing)
 
-### 10.2 Export Functionality
-- [ ] Implement JSON export of stats
-- [ ] Implement clipboard export
-- [ ] Add export button in settings or stats view
-- [ ] Format stats data appropriately
+### 10.2 Export Functionality ✅
+- [x] Implement JSON export of stats - ✅ COMPLETE (downloads JSON file)
+- [x] Implement clipboard export - ✅ COMPLETE (with fallback to execCommand)
+- [x] Add export button in settings or stats view - ✅ COMPLETE (in StatsDisplay component)
+- [x] Format stats data appropriately - ✅ COMPLETE (includes timeRead formatted, timeMs, wordsRead, averageWpm, exportedAt timestamp)
 
 ---
 
