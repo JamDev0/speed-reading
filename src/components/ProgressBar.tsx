@@ -38,6 +38,7 @@ export function ProgressBar() {
     <div
       className="fixed bottom-0 left-0 right-0 h-px bg-foreground/20 pointer-events-none z-50"
       aria-hidden="true"
+      data-testid="progress-bar"
     >
       {/* Progress fill */}
       <div

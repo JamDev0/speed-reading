@@ -58,6 +58,7 @@ export function ContextOverlay() {
     <div
       className="fixed inset-0 pointer-events-none z-20 flex flex-col justify-center px-4"
       aria-hidden="true"
+      data-testid="context-overlay"
     >
       {/* Semi-transparent overlay background */}
       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />

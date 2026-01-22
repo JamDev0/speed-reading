@@ -64,7 +64,7 @@ export function ReaderDisplay() {
   }
 
   return (
-    <div className="relative flex items-center justify-center h-full w-full">
+    <div className="relative flex items-center justify-center h-full w-full" data-testid="reader-display">
       {/* Vertical fixation line - centered, subtle red */}
       <div
         className="absolute left-1/2 top-0 bottom-0 w-px bg-fixation/30 pointer-events-none"

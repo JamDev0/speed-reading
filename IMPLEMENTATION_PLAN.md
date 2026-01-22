@@ -1,7 +1,7 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, StatsDisplay Component, History UI, Bookmarks UI, and Onboarding Complete
-**Last Updated:** All MVP features complete, all tests passing (223 tests), build successful, creating tag 0.0.21 (2024-12-19)
+## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, StatsDisplay Component, History UI, Bookmarks UI, Onboarding, and E2E Tests Complete
+**Last Updated:** All MVP features complete, all unit tests passing (223 tests), E2E tests implemented (6 test files), build successful (2024-12-19)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -731,25 +731,31 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 
 ## Phase 13: Testing
 
-### 13.1 Unit Tests
-- [ ] Test word timing calculation (punctuation, base WPM)
-- [ ] Test tokenization: sentence boundaries, punctuation handling
-- [ ] Test storage read/write functions
-- [ ] Test text processing utilities
+### 13.1 Unit Tests ✅
+- [x] Test word timing calculation (punctuation, base WPM) - COMPLETE (`src/lib/timing.test.ts`, 18 tests)
+- [x] Test tokenization: sentence boundaries, punctuation handling - COMPLETE (`src/worker/tokenizer.test.ts`, 9 tests)
+- [x] Test storage read/write functions - COMPLETE (`src/lib/storage.test.ts`, 31 tests)
+- [x] Test text processing utilities - COMPLETE (`src/lib/text.test.ts`, 23 tests)
+- ✅ **Total Unit Tests**: 81 tests passing
 
-### 13.2 Component Tests
-- [ ] Test Reader renders correct word based on index
-- [ ] Test scrub overlay appears only in scrubbing state
-- [ ] Test settings toggles update state
-- [ ] Test gesture detection
+### 13.2 Component Tests ✅
+- [x] Test Reader renders correct word based on index - COMPLETE (`src/components/ReaderDisplay.test.tsx`, 5 tests)
+- [x] Test scrub overlay appears only in scrubbing state - COMPLETE (`src/components/ContextOverlay.test.tsx`, 7 tests)
+- [x] Test settings toggles update state - COMPLETE (`src/components/SettingsSheet.test.tsx`, 15 tests)
+- [x] Test gesture detection - COMPLETE (`src/hooks/useGestures.test.ts`, 5 tests)
+- ✅ **Total Component/Hook Tests**: 142 tests passing (ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5, ThumbZone: 8, ContextOverlay: 7, TextInput: 5, SettingsSheet: 15, StatsDisplay: 13, History: 14, Bookmarks: 14, Onboarding: 14, AppStateContext: 24)
+- ✅ **Grand Total**: 223 tests passing (81 unit + 142 component/hook)
 
-### 13.3 E2E Tests (Playwright)
-- [ ] Test: Paste text -> start reading -> pause -> scrub -> resume
-- [ ] Test: Change WPM and verify speed change
-- [ ] Test: Jump back one sentence
-- [ ] Test: Export stats to JSON/clipboard
-- [ ] Test: Settings persistence
-- [ ] Test: Onboarding flow
+### 13.3 E2E Tests (Playwright) ✅
+- [x] Test: Paste text -> start reading -> pause -> scrub -> resume - COMPLETE (`e2e/basic-flow.spec.ts`, `e2e/scrubbing.spec.ts`)
+- [x] Test: Change WPM and verify speed change - COMPLETE (`e2e/settings.spec.ts`)
+- [x] Test: Jump back one sentence - COMPLETE (`e2e/navigation.spec.ts`)
+- [x] Test: Export stats to JSON/clipboard - COMPLETE (`e2e/stats.spec.ts`)
+- [x] Test: Settings persistence - COMPLETE (`e2e/settings.spec.ts`)
+- [x] Test: Onboarding flow - COMPLETE (`e2e/onboarding.spec.ts`)
+- ✅ **COMPLETE**: All E2E test files created with comprehensive test coverage
+- ✅ **Test IDs Added**: Added `data-testid` attributes to all components for E2E testing
+- ✅ **Vitest Config Updated**: Excluded e2e directory from Vitest (E2E tests run with `npm run test:e2e`)
 
 ---
 

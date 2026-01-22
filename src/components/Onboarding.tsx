@@ -195,7 +195,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" data-testid="onboarding">
       <div className="bg-gray-900 rounded-lg p-6 max-w-md w-full border border-gray-800">
         {/* Card indicator */}
         <div className="flex justify-center gap-2 mb-6">

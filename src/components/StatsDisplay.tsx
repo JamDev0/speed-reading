@@ -103,7 +103,7 @@ export function StatsDisplay() {
   }, [stats]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="stats-display">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white">Reading Statistics</h3>
@@ -141,6 +141,7 @@ export function StatsDisplay() {
         <button
           onClick={handleExportClipboard}
           className="flex-1 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-sm font-medium transition-colors"
+          aria-label="Copy stats to clipboard"
         >
           Copy to Clipboard
         </button>

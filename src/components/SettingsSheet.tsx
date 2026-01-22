@@ -117,7 +117,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
       />
 
       {/* Settings Sheet */}
-      <div className="fixed bottom-0 left-0 right-0 bg-black border-t border-gray-800 z-50 max-h-[85vh] overflow-y-auto">
+      <div className="fixed bottom-0 left-0 right-0 bg-black border-t border-gray-800 z-50 max-h-[85vh] overflow-y-auto" data-testid="settings-sheet">
         <div className="px-4 py-6 space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between">
@@ -162,6 +162,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
               onChange={handleWpmChange}
               className="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-red-600"
               aria-label="Reading Speed WPM"
+              data-testid="wpm-slider"
             />
             <div className="flex justify-between text-xs text-gray-500">
               <span>{MIN_WPM}</span>

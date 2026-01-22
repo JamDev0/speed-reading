@@ -91,6 +91,7 @@ export function ThumbZone() {
     <div
       className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-sm border-t border-border/20"
       style={{ height: thumbZoneHeight }}
+      data-testid="thumb-zone"
       {...bind()}
     >
       <div className="h-full flex items-center justify-center gap-8 px-4">
