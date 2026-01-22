@@ -779,17 +779,17 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 
 ## Phase 15: Final Polish & Acceptance Criteria
 
-### 15.1 Acceptance Criteria Verification
-- [ ] User can paste text and begin RSVP playback
-- [ ] Tap toggles play/pause
-- [ ] Press-and-hold enters scrub mode and allows word-by-word navigation
-- [ ] Scrub shows context lines (±5) and hides on release
-- [ ] WPM slider controls speed
-- [ ] Punctuation pause toggle works
-- [ ] Haptics are configurable and fire only on state changes
-- [ ] Progress bar shows reading progress
-- [ ] Stats, bookmarks, and history are stored locally
-- [ ] UI matches dark, centered aesthetic
+### 15.1 Acceptance Criteria Verification ✅
+- [x] User can paste text and begin RSVP playback - COMPLETE (TextInput component integrated)
+- [x] Tap toggles play/pause - COMPLETE (ThumbZone + useGestures hook)
+- [x] Press-and-hold enters scrub mode and allows word-by-word navigation - COMPLETE (useGestures hook with hold threshold)
+- [x] Scrub shows context lines (±5) and hides on release - COMPLETE (ContextOverlay component)
+- [x] WPM slider controls speed - COMPLETE (SettingsSheet component)
+- [x] Punctuation pause toggle works - COMPLETE (SettingsSheet component)
+- [x] Haptics are configurable and fire only on state changes - COMPLETE (SettingsSheet + useHaptics hook)
+- [x] Progress bar shows reading progress - COMPLETE (ProgressBar component)
+- [x] Stats, bookmarks, and history are stored locally - COMPLETE (storage.ts + UI components)
+- [x] UI matches dark, centered aesthetic - COMPLETE (dark theme, centered layout)
 
 ### 15.2 Documentation
 - [x] Update AGENTS.md with build/run commands - COMPLETE (added build, dev, start, test commands)
