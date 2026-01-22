@@ -6,9 +6,9 @@ Succinct rules for how to BUILD the project:
 
 Run these after implementing to get immediate feedback:
 
-- Tests: `[test command]`
-- Typecheck: `[typecheck command]`
-- Lint: `[lint command]`
+- Tests: `npm test` (or `npm test -- --run` for single run)
+- Typecheck: `npm run typecheck`
+- Lint: `npm run lint`
 
 ## Operational Notes
 
