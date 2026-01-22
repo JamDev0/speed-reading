@@ -547,8 +547,6 @@ _(Items that cannot proceed due to dependencies or problems)_
 - Overall MVP: ~10% complete
 
 ### Recent Changes
-- ✅ **Comprehensive Analysis**: Verified actual codebase state vs plan
-- ✅ **Plan Updated**: Corrected Phase 1.1 to reflect missing directories
-- ✅ **Phase 1.3 Added**: New phase to create missing directory structure
-- ✅ **Phase 2.1 Complete**: Storage layer with 31 passing tests
-- ✅ **Git Tag**: Created 0.0.0 tag (build and tests passing)
+- ✅ **Phase 1.3 Complete**: Created missing directories (components/, hooks/, worker/)
+- ✅ **Git Tag**: Created 0.0.1 tag (build, tests, typecheck, lint all passing)
+- ⚠️ **Note**: Git remote not configured - tags and commits are local only
