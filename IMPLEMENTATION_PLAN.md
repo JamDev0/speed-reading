@@ -1,12 +1,12 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, and ContextOverlay Component Complete
-**Last Updated:** ContextOverlay component implemented with context peek during scrubbing (2024-12-19, verified 148/148 tests passing)
+## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, and Text Input UI Complete
+**Last Updated:** Text Input UI implemented with paste functionality and main app integration (2024-12-19)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: ~70% Complete** | **MVP Status: In Progress** | **Critical Path: Text Input UI**
+**Progress: ~75% Complete** | **MVP Status: In Progress** | **Critical Path: SettingsSheet Component**
 
 **Key Findings (2024-12-19 Analysis - Verified):**
 - ✅ **All 148 tests passing** - Comprehensive test coverage verified (141 + 7 ContextOverlay tests)
@@ -35,13 +35,12 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ContextOverlay component (context peek during scrubbing, 7 tests)
 
 **❌ Missing (Critical Path):**
-- Text input UI (paste interface for text entry)
 - SettingsSheet component (settings panel with WPM, haptics, etc.)
 - Stats display UI (show reading stats to user)
 - History UI (text history list component)
 - Bookmarks UI (bookmark management component)
 - Onboarding component (tutorial flow)
-- Main app integration (page.tsx is placeholder - needs full integration)
+- Main app integration (page.tsx partially integrated - needs SettingsSheet and polish)
 
 **🎯 Next Steps (Priority Order - Critical Path to MVP):**
 1. ✅ ProgressBar component - COMPLETE (7 tests passing)
@@ -49,14 +48,12 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 3. ✅ useGestures hook - COMPLETE (5 tests passing) - Includes scrubbing logic
 4. ✅ ThumbZone component - COMPLETE (8 tests passing) - Bottom control zone with jump-back button, gesture integration
 5. ✅ ContextOverlay component - COMPLETE (7 tests passing) - Shows context during scrub (requires lineMap in text state)
-6. **Text input UI** ⚡ - Depends on useWorker ✅ - **NEXT PRIORITY** - Enables text entry
-   - **CRITICAL**: Must compute `lineMap` using `computeLineMap(tokens, viewportWidth)` from `text.ts` when setting text
-   - Call `setText()` with complete TextState including computed lineMap
-7. **SettingsSheet component** - Can be parallel - **MEDIUM PRIORITY** - User preferences (WPM, haptics, thumb zone, etc.)
+6. ✅ **Text input UI** - COMPLETE - TextInput component with paste functionality, integrated into page.tsx
+7. **SettingsSheet component** ⚡ - **NEXT PRIORITY** - User preferences (WPM, haptics, thumb zone, etc.) - **HIGH PRIORITY**
 8. **Stats display UI** - Stats tracking complete in usePlayback ✅ - **MEDIUM PRIORITY** - Display component needed
 9. **Onboarding component** - Can be parallel - **LOW PRIORITY** - Nice-to-have for MVP (3-card tutorial)
 10. **History/Bookmarks UI** - Infrastructure ready ✅ - **LOW PRIORITY** - UI components needed
-11. **Main app integration** ⚡ - Depends on all above - **CRITICAL** - Final assembly in page.tsx
+11. **Main app polish** ⚡ - SettingsSheet integration and final polish - **HIGH PRIORITY**
 
 ### Current State Analysis (Verified 2024-12-19)
 - ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
@@ -246,24 +243,18 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
    - **Estimated effort**: Medium (overlay + context display)
 
 **PRIORITY 2: Text Input & Navigation (Enables Core Flow)**
-7. **Phase 8.1**: Text Input UI ⚡ HIGH PRIORITY
-   - Create text input/paste interface in main page
-   - Handle paste text input (onPaste event or textarea)
-   - Trigger tokenization: `useWorker().tokenize(text)`
-   - On tokenization result:
-     - Call `computeLineMap()` from `src/lib/text.ts` to create lineMap (REQUIRED - must compute before setText)
-       - Use `computeLineMap(tokens, viewportWidth)` - viewportWidth from window.innerWidth or default 375
-     - Call `setText()` with complete TextState object:
-       - raw: original text string
-       - tokens: from worker result
-       - sentenceStarts: from worker result
-       - punctuation: from worker result
-       - lineMap: computed from computeLineMap()
-     - Update text history: `addToTextHistory(raw)` from storage.ts
-     - Auto-save reading position: `saveReadingPosition()` from storage.ts
-   - **Dependencies**: useWorker (already complete), text.ts utilities (already complete)
-   - **Estimated effort**: Medium (input handling + worker integration + lineMap computation)
-   - **Critical Detail**: lineMap MUST be computed when text is set - ContextOverlay depends on it
+7. ✅ **Phase 8.1**: Text Input UI - COMPLETE
+   - ✅ Created `src/components/TextInput.tsx` with paste/type functionality
+   - ✅ Integrated into `src/app/page.tsx` with conditional rendering
+   - ✅ Handles paste events and form submission
+   - ✅ Triggers tokenization via `useWorker().tokenize(text)`
+   - ✅ Computes lineMap using `computeLineMap(tokens, viewportWidth)` when tokenization completes
+   - ✅ Sets complete TextState with all required fields (raw, tokens, sentenceStarts, punctuation, lineMap)
+   - ✅ Updates text history via `addToTextHistory(raw)`
+   - ✅ Auto-saves reading position via `saveReadingPosition()`
+   - ✅ Handles race conditions by storing tokenized text separately
+   - ✅ Shows loading/error states during tokenization
+   - ✅ Allows clearing loaded text to start over
 
 8. **Phase 7.2**: Jump Back Functionality ⚡ MEDIUM PRIORITY
    - Implement jump back handler in ThumbZone component
@@ -338,19 +329,20 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
     - **Estimated effort**: Medium (tutorial UI)
 
 **PRIORITY 6: Integration (Final Assembly)**
-15. **Phase 12.1**: Main App Integration ⚡ CRITICAL
-    - Update `src/app/page.tsx` (currently placeholder)
-    - Integrate all components: ReaderDisplay, ThumbZone, ContextOverlay, ProgressBar
-    - Wire up state context (already in layout.tsx)
-    - Connect gesture handlers (useGestures)
-    - Integrate playback hook (usePlayback)
-    - Handle text input/paste
-    - Show onboarding if needed
-    - Ensure responsive mobile-first layout:
+15. **Phase 12.1**: Main App Integration ⚡ PARTIALLY COMPLETE
+    - ✅ Updated `src/app/page.tsx` with component integration
+    - ✅ Integrated all components: ReaderDisplay, ThumbZone, ContextOverlay, ProgressBar, TextInput
+    - ✅ Wired up state context (already in layout.tsx)
+    - ✅ Connected gesture handlers (useGestures via ThumbZone)
+    - ✅ Integrated playback hook (usePlayback)
+    - ✅ Handles text input/paste (TextInput component)
+    - ✅ Conditional rendering: shows TextInput when no text, reader when text loaded
+    - ✅ Responsive mobile-first layout:
       - Top ~65%: reading area (ReaderDisplay)
       - Bottom ~35%: thumb control band (ThumbZone)
-    - **Dependencies**: All above components and hooks
-    - **Estimated effort**: High (integration + layout)
+    - ⚠️ **Remaining**: SettingsSheet integration, onboarding flow, final polish
+    - **Dependencies**: SettingsSheet component (next priority)
+    - **Estimated effort**: Medium (SettingsSheet integration + polish)
 
 16. **Phase 12.2**: Integration & Polish
     - Ensure all components work together
@@ -605,11 +597,11 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 
 ## Phase 8: Input & Text Management
 
-### 8.1 Text Input
-- [ ] Create text input/paste interface in main page
-- [ ] Handle paste text input (onPaste event or textarea)
-- [ ] Trigger tokenization worker via `useWorker().tokenize(text)`
-- [ ] On tokenization result:
+### 8.1 Text Input ✅
+- [x] Create text input/paste interface in main page
+- [x] Handle paste text input (onPaste event or textarea)
+- [x] Trigger tokenization worker via `useWorker().tokenize(text)`
+- [x] On tokenization result:
   - **CRITICAL**: Call `computeLineMap(tokens, viewportWidth)` from `text.ts` to create lineMap FIRST
     - Use `window.innerWidth` for viewportWidth (or default 375 for mobile)
     - lineMap is required for ContextOverlay component
@@ -621,6 +613,11 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
     - lineMap: computed from computeLineMap() - **MUST BE INCLUDED**
   - Update text history list via `addToTextHistory(raw)` from storage.ts
   - Auto-save reading position per text via `saveReadingPosition()` from storage.ts
+- ✅ **COMPLETE**: Created `src/components/TextInput.tsx` with paste/type functionality
+- ✅ **COMPLETE**: Integrated into `src/app/page.tsx` with conditional rendering (shows input when no text, reader when text loaded)
+- ✅ **COMPLETE**: Computes lineMap using viewport width when tokenization completes
+- ✅ **COMPLETE**: Updates text history and saves reading position automatically
+- ✅ **COMPLETE**: Handles race conditions by storing tokenized text separately from input text
 
 ### 8.2 Text History
 - [ ] Create history list UI component
@@ -1091,7 +1088,27 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ All infrastructure ready: storage, state management, text processing, timing, haptics
 - ❌ Core interaction blocked by missing useGestures hook and ThumbZone component
 
-### Recent Changes (2024-12-19 - ContextOverlay Complete)
+### Recent Changes (2024-12-19 - Text Input UI Complete)
+
+- ✅ **Phase 8.1 Complete**: Text Input UI implemented with paste functionality and main app integration
+  - Created `src/components/TextInput.tsx` with paste/type functionality
+  - Handles paste events (onPaste) and manual input (textarea)
+  - Triggers tokenization via `useWorker().tokenize(text)` hook
+  - Computes lineMap using `computeLineMap(tokens, viewportWidth)` when tokenization completes
+  - Sets complete TextState with all required fields (raw, tokens, sentenceStarts, punctuation, lineMap)
+  - Updates text history via `addToTextHistory(raw)` from storage.ts
+  - Auto-saves reading position via `saveReadingPosition(textId, 0, 0)`
+  - Handles race conditions by storing tokenized text separately from input text
+  - Shows loading/error states during tokenization
+  - Allows clearing loaded text to start over
+  - Integrated into `src/app/page.tsx` with conditional rendering (shows input when no text, reader when text loaded)
+  - Main app layout: Top ~65% reading area, bottom ~35% thumb zone
+  - All components integrated: ReaderDisplay, ThumbZone, ContextOverlay, ProgressBar, TextInput
+  - Playback hook (usePlayback) integrated for RSVP loop
+  - Typecheck and lint passing ✅
+  - Updated progress estimate to ~75% (was ~70%)
+
+### Previous Changes (2024-12-19 - ContextOverlay Complete)
 
 - ✅ **Phase 6.4 Complete**: ContextOverlay component implemented with context peek during scrubbing
   - Created `src/components/ContextOverlay.tsx` with semi-transparent overlay
