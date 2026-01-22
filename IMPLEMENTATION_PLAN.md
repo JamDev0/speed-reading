@@ -792,7 +792,7 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 - [ ] UI matches dark, centered aesthetic
 
 ### 15.2 Documentation
-- [ ] Update AGENTS.md with build/run commands
+- [x] Update AGENTS.md with build/run commands - COMPLETE (added build, dev, start, test commands)
 - [ ] Document any deviations from spec
 - [ ] Document known limitations
 - [ ] Add inline code comments where complex logic exists
