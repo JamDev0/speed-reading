@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "../styles/globals.css";
+import { AppStateProvider } from "@/contexts/AppStateContext";
 
 export const metadata: Metadata = {
   title: "Speed Reading",
@@ -19,7 +20,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-background text-foreground">{children}</body>
+      <body className="bg-background text-foreground">
+        <AppStateProvider>{children}</AppStateProvider>
+      </body>
     </html>
   );
 }

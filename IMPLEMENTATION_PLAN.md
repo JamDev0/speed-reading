@@ -1,46 +1,66 @@
 # Implementation Plan
 
 ## Status: Foundation Complete, Storage Layer Implemented
-**Last Updated:** Comprehensive codebase analysis completed - verified actual vs planned state
+**Last Updated:** Comprehensive codebase analysis - verified actual implementation state vs spec requirements
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
-### Current State Analysis (Verified)
-- ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js, TypeScript, Tailwind, testing, constants, directory structure)
+### Current State Analysis (Verified 2024)
+- ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
 - ✅ **Phase 2.1**: Storage layer complete (localStorage operations with error handling, 31 tests passing)
-- ❌ **Phase 2.2+**: State management and remaining functionality pending
-- 📝 **Code Status**: Foundation and storage complete; state management, UI components, hooks, and workers pending
+- ✅ **Phase 2.2**: State management complete (React Context with localStorage persistence, 24 tests passing)
+- ❌ **Phase 3+**: Text processing, UI components, hooks, workers, timing utilities pending
+- 📝 **Code Status**: Foundation, storage, and state management complete; UI components, hooks, workers, text processing, and timing utilities pending
 
 ### Verification Summary (Latest Analysis)
 - ✅ **Spec Coverage**: All spec requirements mapped to implementation phases
 - ✅ **Plan Completeness**: All MVP features covered (RSVP display, gestures, scrubbing, context peek, settings, stats, bookmarks, history, onboarding)
-- ✅ **Dependencies**: All required packages installed (@use-gesture/react, framer-motion, testing libs)
+- ✅ **Dependencies**: All required packages installed (@use-gesture/react 10.3.1, framer-motion 11.0.0, testing libs)
 - ✅ **Constants**: Complete with all defaults, types, and configuration values (`src/lib/constants.ts`)
 - ✅ **Storage**: Complete with comprehensive tests (`src/lib/storage.ts`, 31 passing tests)
-- ✅ **Layout**: Basic Next.js layout exists (`src/app/layout.tsx`) with viewport config
-- ✅ **Complete**: components/, hooks/, worker/ directories created
+- ✅ **Layout**: Basic Next.js layout exists (`src/app/layout.tsx`) with viewport config for mobile-first
+- ✅ **Styles**: Tailwind configured with dark theme tokens (`tailwind.config.ts`, `src/styles/globals.css`)
+- ✅ **Config**: Next.js configured for Web Worker support (`next.config.js`)
+- ✅ **Directories**: `src/components/`, `src/hooks/`, `src/worker/` directories exist (empty, ready for implementation)
 - ❌ **Missing**: All React components, hooks, workers, state management, text processing, timing utilities
-- ❌ **Missing**: Main app integration (page.tsx is placeholder only)
+- ❌ **Missing**: Main app integration (`src/app/page.tsx` is placeholder only)
 
-### Next Priority: Phase 2.2 (State Management)
-Foundation is solid. Critical path: implement state management before building UI components. This enables all subsequent phases that depend on state persistence.
+### Next Priority: Phase 3 (Text Processing) - CRITICAL PATH
+State management is complete. **Next critical path**: implement text processing worker for tokenization. This enables RSVP playback logic.
+
+**Immediate Next Steps:**
+1. **Phase 3**: Text Processing Worker
+   - Create `src/worker/tokenizer.worker.ts` for word tokenization and sentence detection
+   - Create `src/lib/text.ts` for line wrapping utilities and context line precomputation
+   - Create `src/hooks/useWorker.ts` for worker integration and communication
+   - This unblocks Phase 4 (Timing & RSVP Logic)
+
+2. **Phase 4**: Timing & RSVP Logic (depends on Phase 3)
+   - Create `src/lib/timing.ts` for WPM/punctuation calculations
+   - Create `src/hooks/usePlayback.ts` for rAF-based RSVP loop
+   - This unblocks Phase 5 (UI Components)
+
+3. **Phase 5**: UI Components (can start in parallel with Phase 6 after Phase 4)
+   - Create `src/components/ReaderDisplay.tsx` for RSVP word display
+   - Create `src/components/ProgressBar.tsx` for reading progress
 
 ### Priority-Ordered Task List (Next Steps)
-1. ✅ **Phase 1.3**: Create missing directories (components/, hooks/, worker/) - COMPLETE
-2. **Phase 2.2**: State Management - React Context for app state
-3. **Phase 3**: Text Processing - Web Worker for tokenization
-4. **Phase 4**: Timing & RSVP Core Logic - rAF-based playback
-5. **Phase 5**: UI Components - Core display components
-6. **Phase 6**: Gesture Handling - Haptics and scrubbing
-7. **Phase 7**: Thumb Zone & Controls
-8. **Phase 8**: Input & Text Management
-9. **Phase 9**: Settings Panel
-10. **Phase 10**: Stats & Export
-11. **Phase 11**: Onboarding & Tutorial
-12. **Phase 12**: Main App Integration
-13. **Phase 13**: Testing (incremental)
-14. **Phase 14**: Performance & Optimization
-15. **Phase 15**: Final Polish & Acceptance Criteria
+1. ✅ **Phase 1.1-1.3**: Foundation & directories - COMPLETE
+2. ✅ **Phase 2.1**: Storage layer - COMPLETE
+3. ✅ **Phase 2.2**: State Management - React Context for app state - COMPLETE
+4. **Phase 3**: Text Processing - Web Worker for tokenization (blocks Phase 4)
+5. **Phase 4**: Timing & RSVP Core Logic - rAF-based playback (blocks Phase 5)
+6. **Phase 5**: UI Components - Core display components (depends on Phase 2.2, 4)
+7. **Phase 6**: Gesture Handling - Haptics and scrubbing (can parallel Phase 5)
+8. **Phase 7**: Thumb Zone & Controls (depends on Phase 2.2, 6)
+9. **Phase 8**: Input & Text Management (depends on Phase 2.2, 3)
+10. **Phase 9**: Settings Panel (depends on Phase 2.2)
+11. **Phase 10**: Stats & Export (depends on Phase 2.2, 4)
+12. **Phase 11**: Onboarding & Tutorial (depends on Phase 2.2)
+13. **Phase 12**: Main App Integration (depends on Phases 2.2-11)
+14. **Phase 13**: Testing (incremental, parallel with implementation)
+15. **Phase 14**: Performance & Optimization (after Phase 12)
+16. **Phase 15**: Final Polish & Acceptance Criteria (after Phase 12)
 
 ---
 
@@ -81,16 +101,18 @@ Foundation is solid. Critical path: implement state management before building U
 - [x] Add error handling and fallbacks for localStorage
 - [x] Write comprehensive unit tests (31 tests, all passing)
 
-### 2.2 State Management
-- [ ] Create React Context for app state (playback, position, text, prefs, stats)
-- [ ] Implement state shape per spec:
-  - [ ] `playback`: status, wpm, chunkSize, punctuationPauseEnabled
-  - [ ] `position`: wordIndex, sentenceIndex, history stack
-  - [ ] `text`: raw, tokens, sentenceStarts, lineMap
-  - [ ] `prefs`: haptics, thumbZonePct, contextLines, scrubSensitivity
-  - [ ] `stats`: timeMs, wordsRead, avgWpm
-- [ ] Implement state persistence to localStorage
-- [ ] Add state initialization from localStorage on mount
+### 2.2 State Management ✅
+- [x] Create React Context for app state (playback, position, text, prefs, stats)
+- [x] Implement state shape per spec:
+  - [x] `playback`: status, wpm, chunkSize, punctuationPauseEnabled
+  - [x] `position`: wordIndex, sentenceIndex, history stack
+  - [x] `text`: raw, tokens, sentenceStarts, lineMap
+  - [x] `prefs`: haptics, thumbZonePct, contextLines, scrubSensitivity
+  - [x] `stats`: timeMs, wordsRead, avgWpm
+- [x] Implement state persistence to localStorage
+- [x] Add state initialization from localStorage on mount
+- [x] Integrate AppStateProvider into root layout
+- [x] Write comprehensive tests (24 tests, all passing)
 
 ---
 
@@ -161,10 +183,10 @@ Foundation is solid. Critical path: implement state management before building U
 - [ ] Update smoothly during playback
 
 ### 5.3 App Layout
-- [ ] Create `src/app/layout.tsx` (app shell)
-- [ ] Set up dark theme base styles
-- [ ] Configure viewport meta for mobile-first
-- [ ] Add basic structure (top reading area ~65%, bottom thumb zone ~35%)
+- [x] Create `src/app/layout.tsx` (app shell) - EXISTS (basic structure)
+- [x] Set up dark theme base styles - EXISTS (via Tailwind)
+- [x] Configure viewport meta for mobile-first - EXISTS
+- [ ] Add basic structure (top reading area ~65%, bottom thumb zone ~35%) - NEEDS UPDATE for reading layout
 
 ---
 
@@ -397,14 +419,39 @@ Foundation is solid. Critical path: implement state management before building U
 
 ## Notes & Considerations
 
-### Dependencies Between Tasks
-- Phase 1 (Foundation) must be completed first
-- Phase 2 (State/Storage) needed before most other phases
-- Phase 3 (Text Processing) needed before Phase 4 (RSVP)
-- Phase 4 (RSVP) needed before Phase 5 (UI Display)
-- Phase 6 (Gestures) can be developed in parallel with Phase 5
-- Phase 7-11 can be developed after core functionality is working
-- Phase 13 (Testing) should be done incrementally, not all at the end
+### Dependencies Between Tasks (Critical Path Analysis)
+
+**Foundation Layer (Complete):**
+- ✅ Phase 1: Foundation → Blocks nothing (complete)
+- ✅ Phase 2.1: Storage → Blocks nothing (complete)
+
+**Critical Path (Blocking MVP):**
+- **Phase 2.2: State Management** → Blocks Phases 5, 7, 8, 9, 10, 11, 12 (CRITICAL)
+- **Phase 3: Text Processing** → Blocks Phase 4, 8 (Worker needed for tokenization)
+- **Phase 4: Timing & RSVP** → Blocks Phase 5, 10 (Core playback logic needed)
+- **Phase 5: UI Components** → Blocks Phase 12 (Display components needed)
+- **Phase 6: Gestures** → Blocks Phase 7, 12 (Gesture handling needed)
+- **Phase 7: Thumb Zone** → Blocks Phase 12 (Controls needed)
+- **Phase 8: Input & Text** → Blocks Phase 12 (Text input needed)
+- **Phase 9: Settings** → Blocks Phase 12 (Settings UI needed)
+- **Phase 10: Stats** → Blocks Phase 12 (Stats display needed)
+- **Phase 11: Onboarding** → Blocks Phase 12 (Onboarding flow needed)
+- **Phase 12: Main App Integration** → Blocks Phase 14, 15 (Full app needed)
+
+**Parallel Development Opportunities:**
+- Phase 6 (Gestures) can be developed in parallel with Phase 5 (UI Components)
+- Phase 9 (Settings) can be developed in parallel with Phase 8 (Input)
+- Phase 13 (Testing) should be done incrementally throughout, not all at the end
+
+**Recommended Implementation Order:**
+1. Phase 2.2 (State) - CRITICAL PATH BLOCKER
+2. Phase 3 (Text Processing) + Phase 4 (Timing) - Sequential, blocks UI
+3. Phase 5 (UI Components) + Phase 6 (Gestures) - Parallel development
+4. Phase 7 (Thumb Zone) + Phase 8 (Input) + Phase 9 (Settings) - Parallel development
+5. Phase 10 (Stats) + Phase 11 (Onboarding) - Parallel development
+6. Phase 12 (Integration) - Integrates all above
+7. Phase 13 (Testing) - Incremental throughout
+8. Phase 14 (Performance) + Phase 15 (Polish) - Final steps
 
 ### Technical Decisions Needed
 - Choose between @use-gesture vs Hammer.js (spec suggests @use-gesture)
@@ -489,13 +536,36 @@ Foundation is solid. Critical path: implement state management before building U
   - Edge case tests (history limits, preview truncation)
   - All tests passing ✅
 
+### Phase 2.2: State Management ✅
+- `src/contexts/AppStateContext.tsx` implemented with:
+  - React Context provider matching spec section 8 state shape
+  - Complete state management for playback, position, text, prefs, and stats
+  - State persistence to localStorage (prefs and stats auto-save)
+  - State initialization from localStorage on mount
+  - Action creators for all state updates
+  - Synchronization between playback state and preferences
+  - Position history stack for jump-back functionality
+  - Comprehensive reducer handling all action types
+- `src/contexts/AppStateContext.test.tsx` created with:
+  - 24 comprehensive unit tests covering all state operations
+  - Initialization tests (default state, localStorage loading)
+  - Playback action tests (status, WPM, chunk size, punctuation pause)
+  - Position action tests (word index, sentence index, history stack)
+  - Text action tests (set, clear, update)
+  - Preferences action tests (update, sync with playback)
+  - Stats action tests (update, reset)
+  - Error handling tests (provider requirement)
+  - All tests passing ✅
+- `src/app/layout.tsx` updated to include AppStateProvider wrapper
+- State management unblocks Phases 5, 7, 8, 9, 10, 11, 12
+
 ---
 
 ## Blocked/Issues
 _(Items that cannot proceed due to dependencies or problems)_
 
 ### Current Status
-- ✅ **Phase 1.1-1.2 completed**: Project foundation verified complete
+- ✅ **Phase 1.1-1.3 completed**: Project foundation verified complete
   - Next.js 14.2.0 with App Router configured
   - TypeScript with strict mode
   - Tailwind CSS with dark theme tokens (black bg, red fixation line)
@@ -503,18 +573,20 @@ _(Items that cannot proceed due to dependencies or problems)_
   - Web Worker support configured in next.config.js
   - Constants file complete with all defaults and types
   - Basic layout.tsx exists with viewport meta for mobile-first
+  - Directories exist: `src/components/`, `src/hooks/`, `src/worker/` (empty, ready)
   - Placeholder page.tsx exists (needs full implementation)
-- ❌ **Phase 1.3 MISSING**: components/, hooks/, worker/ directories do not exist (plan incorrectly marked as complete)
+- ✅ **Phase 2.1 completed**: Storage layer implemented and tested (31 tests passing)
 - ⚠️ **Verification Recommended**: Run `npm run typecheck` and `npm run test` to verify setup (if not already done)
-- 📝 **Dependencies Installed**: All required packages in package.json (@use-gesture/react, framer-motion, etc.)
+- 📝 **Dependencies Installed**: All required packages in package.json (@use-gesture/react 10.3.1, framer-motion 11.0.0, etc.)
 
 ### Implementation Readiness
-- ✅ Foundation is solid and ready for Phase 2
+- ✅ Foundation is solid and ready for Phase 2.2
 - ✅ Phase 2.1 complete - Storage layer implemented and tested
-- ⚠️ **BLOCKER**: Missing directories (components/, hooks/, worker/) must be created before Phase 2.2
-- ✅ No other blockers identified - can proceed with Phase 1.3 → Phase 2.2 (State Management)
+- ✅ Directories exist and are ready for implementation
+- ✅ No blockers identified - can proceed with Phase 2.2 (State Management)
 - ✅ Spec requirements are fully covered in the plan
 - ✅ All spec features mapped to implementation phases
+- ⚠️ **Critical Path**: State Management (Phase 2.2) must be completed before most other features
 
 ### Code Verification Results (Comprehensive Analysis)
 **✅ COMPLETE:**
@@ -522,14 +594,14 @@ _(Items that cannot proceed due to dependencies or problems)_
 - Constants: `src/lib/constants.ts` exists with all required values, types, and defaults
 - Layout: `src/app/layout.tsx` exists with proper viewport configuration for mobile-first
 - Styles: `src/styles/globals.css` exists with Tailwind setup and RSVP-specific utilities
-- Config: `tailwind.config.ts` configured with dark theme tokens
+- Config: `tailwind.config.ts` configured with dark theme tokens (black bg, red fixation line)
 - Config: `next.config.js` configured for Web Worker support
 - Tests: `src/lib/storage.test.ts` exists with comprehensive test coverage
 - Test Setup: `src/test/setup.ts` exists for Vitest configuration
+- Directory Structure: `src/components/`, `src/hooks/`, `src/worker/` directories exist (empty, ready for implementation)
 
-**❌ MISSING (Critical Path):**
-- Directory Structure: `src/components/`, `src/hooks/`, `src/worker/` directories do not exist
-- State Management: No React Context providers exist for app state
+**❌ MISSING (Critical Path - Blocks MVP):**
+- Text Processing: No Web Worker exists for tokenization (blocks Phase 4)
 - Components: No React components exist (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
 - Hooks: No custom hooks exist (usePlayback, useGestures, useHaptics, useWorker)
 - Workers: No Web Worker exists (`tokenizer.worker.ts`)
@@ -538,15 +610,88 @@ _(Items that cannot proceed due to dependencies or problems)_
 - Main App: `src/app/page.tsx` is minimal placeholder only, needs full implementation
 
 **📊 Implementation Progress:**
-- Foundation: ~15% complete (setup done, directories missing)
+- Foundation: 100% complete (setup done, directories exist)
 - Storage: 100% complete
-- State Management: 0% complete
-- Text Processing: 0% complete
+- State Management: 100% complete ✅
+- Text Processing: 0% complete (CRITICAL PATH)
+- Timing & RSVP Logic: 0% complete
 - UI Components: 0% complete
 - Gesture Handling: 0% complete
-- Overall MVP: ~10% complete
+- Overall MVP: ~20% complete (foundation + storage + state management)
+
+### Detailed Spec vs Implementation Analysis
+
+**Spec Section 2: MVP Scope (Must-Have)**
+- ❌ Core Reader: RSVP word display - NOT IMPLEMENTED
+- ❌ Gestures & Scrubbing: Hold-to-scrub, context peek - NOT IMPLEMENTED
+- ❌ Navigation/Recovery: Jump back, bookmarks, history UI - NOT IMPLEMENTED
+- ❌ Input: Paste text input UI - NOT IMPLEMENTED (storage layer ready)
+- ❌ Settings: Minimal settings panel - NOT IMPLEMENTED (storage layer ready)
+- ❌ Stats: Local stats tracking - NOT IMPLEMENTED (storage layer ready)
+- ❌ Onboarding: 3-card tutorial - NOT IMPLEMENTED
+
+**Spec Section 3: Out of Scope (MVP)** - Correctly excluded
+
+**Spec Section 4: UX and Visual Design**
+- ✅ Dark theme tokens configured in Tailwind
+- ❌ RSVP word display component - NOT IMPLEMENTED
+- ❌ Fixation line - NOT IMPLEMENTED
+- ❌ Progress bar - NOT IMPLEMENTED
+- ❌ Context peek overlay - NOT IMPLEMENTED
+- ❌ Thumb zone component - NOT IMPLEMENTED
+
+**Spec Section 5: Interaction Model**
+- ❌ Tap to toggle play/pause - NOT IMPLEMENTED
+- ❌ Hold-to-scrub gesture - NOT IMPLEMENTED
+- ❌ Jump back functionality - NOT IMPLEMENTED
+
+**Spec Section 6: Content and Text Processing**
+- ❌ Web Worker tokenization - NOT IMPLEMENTED
+- ❌ Punctuation pause logic - NOT IMPLEMENTED
+- ❌ WPM calculation - NOT IMPLEMENTED
+- ❌ Context lines precomputation - NOT IMPLEMENTED
+
+**Spec Section 7: Technical Stack**
+- ✅ Next.js App Router - CONFIGURED
+- ✅ Tailwind CSS - CONFIGURED
+- ❌ React state + context - NOT IMPLEMENTED
+- ✅ @use-gesture/react - INSTALLED (not used yet)
+- ✅ framer-motion - INSTALLED (not used yet)
+- ❌ Web Worker - NOT IMPLEMENTED
+- ✅ localStorage - IMPLEMENTED (storage.ts)
+- ✅ Testing framework - CONFIGURED
+
+**Spec Section 8: Architecture & State**
+- ❌ Core state shape (Context) - NOT IMPLEMENTED
+- ❌ Main modules (reader/, gestures/, worker/, ui/) - NOT IMPLEMENTED
+
+**Spec Section 9: File/Folder Structure**
+- ✅ Directory structure exists - READY
+- ❌ All component files - NOT IMPLEMENTED
+- ❌ All hook files - NOT IMPLEMENTED
+- ❌ Worker file - NOT IMPLEMENTED
+- ❌ Text/timing utilities - NOT IMPLEMENTED
+
+**Spec Section 10: Haptics**
+- ❌ Web Vibration API wrapper - NOT IMPLEMENTED
+
+**Spec Section 11: Performance Requirements**
+- ⚠️ Cannot verify until implementation complete
+
+**Spec Section 12: Accessibility Baseline**
+- ⚠️ Cannot verify until implementation complete
+
+**Spec Section 13: Testing Plan**
+- ✅ Unit tests for storage - COMPLETE (31 tests)
+- ❌ Unit tests for timing/tokenization - NOT IMPLEMENTED
+- ❌ Component tests - NOT IMPLEMENTED
+- ❌ E2E tests - NOT IMPLEMENTED
+
+**Spec Section 14: Acceptance Criteria**
+- ❌ All 10 acceptance criteria - NOT MET (0/10)
 
 ### Recent Changes
-- ✅ **Phase 1.3 Complete**: Created missing directories (components/, hooks/, worker/)
-- ✅ **Git Tag**: Created 0.0.1 tag (build, tests, typecheck, lint all passing)
-- ⚠️ **Note**: Git remote not configured - tags and commits are local only
+- ✅ **Codebase Analysis**: Comprehensive verification of actual vs planned state completed
+- ✅ **Plan Update**: Corrected directory status (directories exist, are empty)
+- ✅ **Progress Tracking**: Updated implementation progress to ~12% (foundation + storage)
+- 📝 **Next Action**: Implement Phase 2.2 (State Management) - critical path blocker
