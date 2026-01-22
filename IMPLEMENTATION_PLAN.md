@@ -1,15 +1,15 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, and StatsDisplay Component Complete
-**Last Updated:** StatsDisplay component implemented with stats display and export functionality (2024-12-19)
+## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, StatsDisplay Component, and History UI Complete
+**Last Updated:** History UI component implemented with text history list, restore functionality, and main app integration (2024-12-19)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: ~85% Complete** | **MVP Status: In Progress** | **Critical Path: History/Bookmarks UI, Onboarding**
+**Progress: ~90% Complete** | **MVP Status: In Progress** | **Critical Path: Bookmarks UI, Onboarding**
 
 **Key Findings (2024-12-19 Analysis - Verified):**
-- ✅ **All 168 tests passing** - Comprehensive test coverage verified (148 + 15 SettingsSheet tests + 5 other)
+- ✅ **All 195 tests passing** - Comprehensive test coverage verified (181 + 14 History tests)
 - ✅ **All foundation complete**: Next.js setup, TypeScript, Tailwind, testing framework, constants, storage, state management
 - ✅ **All core logic complete**: Text processing (tokenizer + utilities), timing & RSVP loop, stats tracking
 - ✅ **All hooks complete**: usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ✅
@@ -17,8 +17,8 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **No TODOs, placeholders, or skipped tests** found in source code
 - ⚠️ **Critical Implementation Detail**: When setting text via `setText()`, `lineMap` MUST be computed using `computeLineMap(tokens, viewportWidth)` from `text.ts` - ContextOverlay depends on it
 - ⚠️ **Stats Tracking**: Already implemented in usePlayback hook (auto-updates during playback), but needs display UI component
-- ⚠️ **History/Bookmarks**: Storage functions ready, but need UI components
-- ❌ **Missing Components**: Stats display UI, History UI, Bookmarks UI, Onboarding
+- ⚠️ **Bookmarks**: Storage functions ready, but need UI component
+- ❌ **Missing Components**: Bookmarks UI, Onboarding
 
 **✅ Complete (Foundation):**
 - Project setup (Next.js, TypeScript, Tailwind, testing)
@@ -38,7 +38,6 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - StatsDisplay component (stats display with JSON/clipboard export, 13 tests)
 
 **❌ Missing (Critical Path):**
-- History UI (text history list component)
 - Bookmarks UI (bookmark management component)
 - Onboarding component (tutorial flow)
 - Main app polish (final integration and polish)
@@ -94,7 +93,7 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ❌ `src/app/page.tsx` - Main app integration (currently placeholder only)
 
 **Test Coverage:**
-- Total passing tests: 181 (storage: 31, state: 24, text: 23, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5, ThumbZone: 8, ContextOverlay: 7, TextInput: 5, SettingsSheet: 15, StatsDisplay: 13)
+- Total passing tests: 195 (storage: 31, state: 24, text: 23, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7, useHaptics: 11, useGestures: 5, ThumbZone: 8, ContextOverlay: 7, TextInput: 5, SettingsSheet: 15, StatsDisplay: 13, History: 14)
 - No skipped tests found
 - No TODO/FIXME comments in source code (only in plan)
 - No placeholder/stub implementations detected in completed code
@@ -302,14 +301,14 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
     - **Estimated effort**: Low (export utilities)
 
 **PRIORITY 4: History & Bookmarks (Nice-to-Have for MVP)**
-12. **Phase 8.2**: Text History UI
-    - Create history list UI component
-    - Display list via `getTextHistory()` from storage.ts
-    - Allow selection of previous text
-    - On selection: restore text and reading position
-    - Add delete/clear history option
-    - **Dependencies**: Storage functions (complete)
-    - **Estimated effort**: Medium (list UI + restoration logic)
+12. ✅ **Phase 8.2**: Text History UI - COMPLETE
+    - ✅ Created history list UI component (`src/components/History.tsx`)
+    - ✅ Display list via `getTextHistory()` from storage.ts
+    - ✅ Allow selection of previous text
+    - ✅ On selection: restore text and reading position
+    - ✅ Add delete/clear history option
+    - ✅ Integrated into main app with floating button
+    - ✅ Comprehensive tests (14 tests passing)
 
 13. **Phase 8.3**: Bookmarks UI
     - Implement bookmark creation (save current position)
@@ -620,15 +619,17 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 - ✅ **COMPLETE**: Updates text history and saves reading position automatically
 - ✅ **COMPLETE**: Handles race conditions by storing tokenized text separately from input text
 
-### 8.2 Text History
-- [ ] Create history list UI component
-- [ ] Display list of past texts via `getTextHistory()` from storage.ts
-- [ ] Allow selection of previous text
-- [ ] On selection:
+### 8.2 Text History ✅
+- [x] Create history list UI component
+- [x] Display list of past texts via `getTextHistory()` from storage.ts
+- [x] Allow selection of previous text
+- [x] On selection:
   - Restore text via `setText()` with tokenized data
   - Restore reading position via `getReadingPosition(textId)` from storage.ts
   - Update position state with restored wordIndex/sentenceIndex
-- [ ] Add delete/clear history option via `removeFromTextHistory()` / `clearTextHistory()` from storage.ts
+- [x] Add delete/clear history option via `removeFromTextHistory()` / `clearTextHistory()` from storage.ts
+- ✅ **COMPLETE**: Created `src/components/History.tsx` with full functionality (14 tests passing)
+- ✅ **COMPLETE**: Integrated into main app (`src/app/page.tsx`) with floating button
 
 ### 8.3 Bookmarks
 - [ ] Implement bookmark creation (save current position)
@@ -1090,7 +1091,23 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ All infrastructure ready: storage, state management, text processing, timing, haptics
 - ❌ Core interaction blocked by missing useGestures hook and ThumbZone component
 
-### Recent Changes (2024-12-19 - Text Input UI Complete)
+### Recent Changes (2024-12-19 - History UI Complete)
+
+- ✅ **Phase 8.2 Complete**: History UI component implemented with text history list and restore functionality
+  - Created `src/components/History.tsx` with full history management
+  - Displays list of past texts via `getTextHistory()` from storage.ts
+  - Allows selection of previous text to restore
+  - On selection: tokenizes text, sets it via `setText()`, and restores reading position via `getReadingPosition()`
+  - Delete individual items via `removeFromTextHistory()`
+  - Clear all history via `clearTextHistory()` with confirmation
+  - Formats timestamps (e.g., "1h ago", "Just now")
+  - Shows loading state during tokenization
+  - Integrated into `src/app/page.tsx` with floating button in top-left corner
+  - Comprehensive tests (14 tests passing)
+  - Total tests: 195 passing (was 181, added 14 new tests)
+  - Updated progress estimate to ~90% (was ~85%)
+
+### Previous Changes (2024-12-19 - Text Input UI Complete)
 
 - ✅ **Phase 8.1 Complete**: Text Input UI implemented with paste functionality and main app integration
   - Created `src/components/TextInput.tsx` with paste/type functionality

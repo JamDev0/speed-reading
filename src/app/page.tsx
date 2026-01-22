@@ -9,12 +9,14 @@ import { ThumbZone } from "@/components/ThumbZone";
 import { ContextOverlay } from "@/components/ContextOverlay";
 import { ProgressBar } from "@/components/ProgressBar";
 import { SettingsSheet } from "@/components/SettingsSheet";
+import { History } from "@/components/History";
 
 export default function Home() {
   const { state } = useAppState();
   const { text } = state;
   const hasText = text.tokens.length > 0;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // Initialize playback hook (manages RSVP loop)
   usePlayback();
@@ -44,6 +46,28 @@ export default function Home() {
 
       {/* Progress bar at bottom */}
       {hasText && <ProgressBar />}
+
+      {/* History button - floating button in top-left corner */}
+      <button
+        onClick={() => setIsHistoryOpen(true)}
+        className="fixed top-4 left-4 w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 active:bg-gray-600 flex items-center justify-center transition-colors z-30"
+        aria-label="Open history"
+        title="Text History"
+      >
+        <svg
+          className="w-5 h-5 text-gray-300"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
+        </svg>
+      </button>
 
       {/* Settings button - floating button in top-right corner */}
       <button
@@ -77,6 +101,13 @@ export default function Home() {
       <SettingsSheet
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+      />
+
+      {/* History */}
+      <History
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        onTextSelected={() => setIsHistoryOpen(false)}
       />
     </main>
   );
