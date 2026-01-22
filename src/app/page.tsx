@@ -10,6 +10,7 @@ import { ContextOverlay } from "@/components/ContextOverlay";
 import { ProgressBar } from "@/components/ProgressBar";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { History } from "@/components/History";
+import { Bookmarks } from "@/components/Bookmarks";
 
 export default function Home() {
   const { state } = useAppState();
@@ -17,6 +18,7 @@ export default function Home() {
   const hasText = text.tokens.length > 0;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
 
   // Initialize playback hook (manages RSVP loop)
   usePlayback();
@@ -69,6 +71,30 @@ export default function Home() {
         </svg>
       </button>
 
+      {/* Bookmarks button - floating button below history */}
+      {hasText && (
+        <button
+          onClick={() => setIsBookmarksOpen(true)}
+          className="fixed top-16 left-4 w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 active:bg-gray-600 flex items-center justify-center transition-colors z-30"
+          aria-label="Open bookmarks"
+          title="Bookmarks"
+        >
+          <svg
+            className="w-5 h-5 text-gray-300"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+            />
+          </svg>
+        </button>
+      )}
+
       {/* Settings button - floating button in top-right corner */}
       <button
         onClick={() => setIsSettingsOpen(true)}
@@ -108,6 +134,12 @@ export default function Home() {
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}
         onTextSelected={() => setIsHistoryOpen(false)}
+      />
+
+      {/* Bookmarks */}
+      <Bookmarks
+        isOpen={isBookmarksOpen}
+        onClose={() => setIsBookmarksOpen(false)}
       />
     </main>
   );

@@ -1,24 +1,24 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, StatsDisplay Component, and History UI Complete
-**Last Updated:** History UI component implemented with text history list, restore functionality, and main app integration (2024-12-19)
+## Status: Foundation, Storage, State Management, Text Processing, Timing, Core Reader Display, ProgressBar, useHaptics Hook, useGestures Hook, ThumbZone Component, ContextOverlay Component, Text Input UI, SettingsSheet Component, StatsDisplay Component, History UI, and Bookmarks UI Complete
+**Last Updated:** Bookmarks UI component implemented with bookmark creation, list display, navigation, and deletion (2024-12-19)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: ~90% Complete** | **MVP Status: In Progress** | **Critical Path: Bookmarks UI, Onboarding**
+**Progress: ~95% Complete** | **MVP Status: In Progress** | **Critical Path: Onboarding**
 
 **Key Findings (2024-12-19 Analysis - Verified):**
-- ✅ **All 195 tests passing** - Comprehensive test coverage verified (181 + 14 History tests)
+- ✅ **All 209 tests passing** - Comprehensive test coverage verified (195 + 14 Bookmarks tests)
 - ✅ **All foundation complete**: Next.js setup, TypeScript, Tailwind, testing framework, constants, storage, state management
 - ✅ **All core logic complete**: Text processing (tokenizer + utilities), timing & RSVP loop, stats tracking
 - ✅ **All hooks complete**: usePlayback ✅, useWorker ✅, useHaptics ✅, useGestures ✅
-- ✅ **Core components complete**: ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅, ContextOverlay ✅, TextInput ✅, SettingsSheet ✅
+- ✅ **Core components complete**: ReaderDisplay ✅, ProgressBar ✅, ThumbZone ✅, ContextOverlay ✅, TextInput ✅, SettingsSheet ✅, History ✅, Bookmarks ✅
 - ✅ **No TODOs, placeholders, or skipped tests** found in source code
 - ⚠️ **Critical Implementation Detail**: When setting text via `setText()`, `lineMap` MUST be computed using `computeLineMap(tokens, viewportWidth)` from `text.ts` - ContextOverlay depends on it
-- ⚠️ **Stats Tracking**: Already implemented in usePlayback hook (auto-updates during playback), but needs display UI component
-- ⚠️ **Bookmarks**: Storage functions ready, but need UI component
-- ❌ **Missing Components**: Bookmarks UI, Onboarding
+- ⚠️ **Stats Tracking**: Already implemented in usePlayback hook (auto-updates during playback), display UI component complete ✅
+- ✅ **Bookmarks**: Storage functions and UI component complete
+- ❌ **Missing Components**: Onboarding
 
 **✅ Complete (Foundation):**
 - Project setup (Next.js, TypeScript, Tailwind, testing)
@@ -36,9 +36,10 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - TextInput component (paste/type functionality with main app integration, 5 tests)
 - SettingsSheet component (settings panel with all controls, 15 tests)
 - StatsDisplay component (stats display with JSON/clipboard export, 13 tests)
+- History component (text history list with restore functionality, 14 tests)
+- Bookmarks component (bookmark management with creation, navigation, deletion, 14 tests)
 
 **❌ Missing (Critical Path):**
-- Bookmarks UI (bookmark management component)
 - Onboarding component (tutorial flow)
 - Main app polish (final integration and polish)
 
@@ -631,15 +632,18 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 - ✅ **COMPLETE**: Created `src/components/History.tsx` with full functionality (14 tests passing)
 - ✅ **COMPLETE**: Integrated into main app (`src/app/page.tsx`) with floating button
 
-### 8.3 Bookmarks
-- [ ] Implement bookmark creation (save current position)
+### 8.3 Bookmarks ✅
+- [x] Implement bookmark creation (save current position)
   - Use `addBookmark()` from storage.ts with current wordIndex, sentenceIndex, textId
-- [ ] Store bookmarks in localStorage (already implemented in storage.ts)
-- [ ] Create bookmarks list UI
-  - Display via `getBookmarks()` or `getBookmarksByText(textId)` from storage.ts
-- [ ] Allow navigation to bookmarked positions
+- [x] Store bookmarks in localStorage (already implemented in storage.ts)
+- [x] Create bookmarks list UI
+  - Display via `getBookmarks()` or `getBookmarksForText(textId)` from storage.ts
+- [x] Allow navigation to bookmarked positions
   - On bookmark click: `setWordIndex(bookmark.wordIndex)`, `setSentenceIndex(bookmark.sentenceIndex)`
-- [ ] Add delete bookmark functionality via `removeBookmark(bookmarkId)` from storage.ts
+- [x] Add delete bookmark functionality via `removeBookmark(bookmarkId)` from storage.ts
+- ✅ **COMPLETE**: Created `src/components/Bookmarks.tsx` with full functionality (14 tests passing)
+- ✅ **COMPLETE**: Integrated into main app (`src/app/page.tsx`) with floating button (shown when text is loaded)
+- ✅ **COMPLETE**: Features: create bookmark from current position, filter by current text or show all, navigate to bookmarks, delete bookmarks
 
 ---
 
@@ -1091,7 +1095,24 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ All infrastructure ready: storage, state management, text processing, timing, haptics
 - ❌ Core interaction blocked by missing useGestures hook and ThumbZone component
 
-### Recent Changes (2024-12-19 - History UI Complete)
+### Recent Changes (2024-12-19 - Bookmarks UI Complete)
+
+- ✅ **Phase 8.3 Complete**: Bookmarks UI component implemented with bookmark management
+  - Created `src/components/Bookmarks.tsx` with full bookmark functionality
+  - Displays list of bookmarks (filtered by current text or all bookmarks)
+  - Allows creating bookmark from current reading position
+  - Shows preview of bookmarked text (5 words before and after bookmark position)
+  - Allows navigation to bookmarked positions (only for current text)
+  - Delete individual bookmarks via `removeBookmark()`
+  - Filter toggle to switch between current text bookmarks and all bookmarks
+  - Formats timestamps (e.g., "1h ago", "Just now")
+  - Indicates when bookmark is for different text (non-clickable)
+  - Integrated into `src/app/page.tsx` with floating button below history button (shown when text is loaded)
+  - Comprehensive tests (14 tests passing)
+  - Total tests: 209 passing (was 195, added 14 new tests)
+  - Updated progress estimate to ~95% (was ~90%)
+
+### Previous Changes (2024-12-19 - History UI Complete)
 
 - ✅ **Phase 8.2 Complete**: History UI component implemented with text history list and restore functionality
   - Created `src/components/History.tsx` with full history management
