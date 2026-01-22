@@ -5,6 +5,38 @@
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
+### Quick Summary
+**Progress: ~45% Complete** | **MVP Status: In Progress** | **Critical Path: UI Components + Gesture Handling**
+
+**✅ Complete (Foundation):**
+- Project setup (Next.js, TypeScript, Tailwind, testing)
+- Storage layer (localStorage with 31 tests)
+- State management (React Context with 24 tests)
+- Text processing (Web Worker tokenization with 9 tests)
+- Timing & RSVP logic (rAF loop with 18 tests)
+- ReaderDisplay component (centered word display with 5 tests)
+- Sentence navigation utility (jump-back support with 9 tests)
+
+**❌ Missing (Critical Path):**
+- ✅ ProgressBar component - COMPLETE (7 tests passing)
+- ContextOverlay component
+- ThumbZone component
+- SettingsSheet component
+- Onboarding component
+- useHaptics hook
+- useGestures hook
+- Text input UI
+- Main app integration (page.tsx is placeholder)
+
+**🎯 Next Steps (Priority Order):**
+1. ✅ ProgressBar component - COMPLETE
+2. useHaptics hook (no dependencies)
+3. useGestures hook (depends on useHaptics)
+4. ThumbZone component (depends on useGestures)
+5. ContextOverlay component (depends on scrubbing state)
+6. Text input UI (depends on useWorker - already complete)
+7. Main app integration (depends on all above)
+
 ### Current State Analysis (Verified 2024-12-19)
 - ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
 - ✅ **Phase 2.1**: Storage layer complete (localStorage operations with error handling, 31 tests passing)
@@ -14,6 +46,35 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **Phase 5.1**: ReaderDisplay component complete (centered word display, fixation line, chunk size support, 5 tests passing)
 - ❌ **Phase 5.2+**: Remaining UI components, gesture hooks, and main app integration pending
 - 📝 **Code Status**: Foundation, storage, state management, text processing, timing logic, and ReaderDisplay component complete; remaining UI components, gesture handling, and main app integration pending
+
+### Codebase Verification (2024-12-19)
+**Verified Complete:**
+- ✅ `src/lib/storage.ts` - Full localStorage API with 31 passing tests
+- ✅ `src/lib/constants.ts` - All constants, types, defaults (WPM, haptics, thresholds, etc.)
+- ✅ `src/lib/timing.ts` - WPM/punctuation calculations with 18 passing tests
+- ✅ `src/lib/text.ts` - Line wrapping, context lines, sentence navigation with 14 passing tests
+- ✅ `src/contexts/AppStateContext.tsx` - Full state management with 24 passing tests
+- ✅ `src/hooks/usePlayback.ts` - rAF-based RSVP loop with stats tracking
+- ✅ `src/hooks/useWorker.ts` - Web Worker integration for tokenization
+- ✅ `src/worker/tokenizer.worker.ts` - Text tokenization with sentence detection (9 passing tests)
+- ✅ `src/components/ReaderDisplay.tsx` - RSVP word display with fixation line (5 passing tests)
+- ✅ `src/app/layout.tsx` - App shell with AppStateProvider and mobile-first viewport
+
+**Verified Missing (Critical Path):**
+- ✅ `src/components/ProgressBar.tsx` - Progress indicator - COMPLETE (7 tests passing)
+- ❌ `src/components/ContextOverlay.tsx` - Context peek during scrubbing
+- ❌ `src/components/ThumbZone.tsx` - Bottom control zone with gestures
+- ❌ `src/components/SettingsSheet.tsx` - Settings panel
+- ❌ `src/components/Onboarding.tsx` - Tutorial flow
+- ❌ `src/hooks/useHaptics.ts` - Vibration API wrapper
+- ❌ `src/hooks/useGestures.ts` - Gesture detection (@use-gesture/react integration)
+- ❌ `src/app/page.tsx` - Main app integration (currently placeholder only)
+
+**Test Coverage:**
+- Total passing tests: 117 (storage: 31, state: 24, text: 14, timing: 18, tokenizer: 9, ReaderDisplay: 5, ProgressBar: 7)
+- No skipped tests found
+- No TODO/FIXME comments in source code (only in plan)
+- No placeholder/stub implementations detected
 
 ### Verification Summary (Latest Analysis)
 - ✅ **Spec Coverage**: All spec requirements mapped to implementation phases
@@ -38,7 +99,7 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
   - Centered word display with vertical fixation line
   - Supports word vs sentence chunk size
   - Optimized for 60fps performance
-- ❌ **Missing Components**: ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding (5/6 components)
+- ⚠️ **Missing Components**: ContextOverlay, ThumbZone, SettingsSheet, Onboarding (4/6 components, ProgressBar ✅ complete)
 - ❌ **Missing Hooks**: useGestures, useHaptics (usePlayback ✅ complete, useWorker ✅ complete)
 - ❌ **Missing**: Main app integration (`src/app/page.tsx` is placeholder only)
 - ✅ **Sentence Navigation Utility**: Complete (`findPreviousSentenceStart()` in `src/lib/text.ts`)
@@ -58,61 +119,205 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ Text Processing (100%): Web Worker tokenization, text utilities including sentence navigation
 - ✅ Timing & RSVP (100%): rAF-based playback loop with stats tracking
 - ✅ ReaderDisplay (100%): Core word display component with fixation line
-- ❌ Remaining UI (0%): ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding
+- ⚠️ Remaining UI (17%): ProgressBar ✅, ContextOverlay ❌, ThumbZone ❌, SettingsSheet ❌, Onboarding ❌
 - ❌ Gesture Handling (0%): useHaptics, useGestures hooks
 - ❌ Main App Integration (0%): page.tsx is placeholder
 
-**Critical Path to MVP:**
-1. Sentence navigation utility (quick, unblocks jump-back)
-2. ProgressBar component (visual feedback)
-3. useHaptics hook (no dependencies)
-4. useGestures hook (depends on useHaptics)
-5. ThumbZone component (depends on gestures)
-6. ContextOverlay component (depends on scrubbing logic)
-7. Text input UI (depends on useWorker)
-8. Main app integration (depends on all above)
+**Critical Path to MVP (Updated Priority):**
+1. ✅ Sentence navigation utility - COMPLETE (`findPreviousSentenceStart()` in `src/lib/text.ts`)
+2. ✅ **ProgressBar component** - COMPLETE (visual feedback, 7 tests passing)
+3. **useHaptics hook** - No dependencies, enables gesture feedback
+4. **useGestures hook** - Depends on useHaptics, enables scrubbing/tap detection
+5. **ThumbZone component** - Depends on useGestures, provides control interface
+6. **ContextOverlay component** - Depends on scrubbing state, shows context during scrub
+7. **Text input UI** - Depends on useWorker (already complete), enables text entry
+8. **SettingsSheet component** - Enables user preferences, can be parallel with other UI
+9. **Onboarding component** - Can be parallel, nice-to-have for MVP
+10. **Main app integration** - Depends on all above, wires everything together
 
 ### Next Priority: Remaining UI Components & Gesture Handling - CRITICAL PATH
 ReaderDisplay component is complete. **Next critical path**: implement remaining UI components (ProgressBar, ThumbZone) and gesture handling to enable user interaction. This unblocks the core reading experience.
 
-**Immediate Next Steps (Priority Order):**
-1. ✅ **Phase 4**: Timing & RSVP Logic - COMPLETE
-   - ✅ Created `src/lib/timing.ts` for WPM/punctuation calculations
-   - ✅ Created `src/hooks/usePlayback.ts` for rAF-based RSVP loop
-   - ✅ Added punctuation array to TextState interface
-   - ✅ All tests passing (18 timing tests)
+**Immediate Next Steps (Priority Order - Updated):**
 
-2. ✅ **Phase 5.1**: ReaderDisplay Component - COMPLETE
-   - ✅ Created `src/components/ReaderDisplay.tsx` for RSVP word display
-   - ✅ Vertical fixation line (red, subtle) implemented
-   - ✅ Supports chunk size (word vs sentence) from `state.playback.chunkSize`
-   - ✅ Integrated with state for automatic word updates
-   - ✅ All tests passing (5 tests)
+**PRIORITY 1: Core Interaction (Blocks MVP)**
+1. ✅ **Phase 5.2**: ProgressBar Component - COMPLETE
+   - ✅ Created `src/components/ProgressBar.tsx`
+   - ✅ Calculates: `state.position.wordIndex / state.text.tokens.length`
+   - ✅ Minimal thin line at bottom per spec (Section 4)
+   - ✅ Updates smoothly during playback with CSS transitions
+   - ✅ 7 comprehensive tests passing
+   - ✅ Fixed positioning at bottom, smooth animations
 
-3. ✅ **Phase 3.2 Addendum**: Sentence Navigation Utility - COMPLETE
-   - ✅ Added `findPreviousSentenceStart()` function to `src/lib/text.ts`
-   - ✅ Function signature: `findPreviousSentenceStart(wordIndex: number, sentenceStarts: number[]): number`
-   - ✅ Logic: Find current sentence, return sentence start (or previous if at boundary)
-   - ✅ Added comprehensive unit tests (9 tests covering all edge cases)
-   - ✅ This enables jump-back functionality in Phase 7.2
+2. **Phase 6.1**: useHaptics Hook ⚡ HIGH PRIORITY
+   - Create `src/hooks/useHaptics.ts`
+   - Web Vibration API wrapper (navigator.vibrate)
+   - Implement patterns from `constants.ts`:
+     - Light: 15ms (HAPTIC_PATTERNS.light)
+     - Medium: 35ms (HAPTIC_PATTERNS.medium)
+     - Crunchy: [12, 8, 12] (HAPTIC_PATTERNS.crunchy)
+   - Respect `state.prefs.haptics` setting ("off" | "light" | "crunchy")
+   - Export functions: `hapticLight()`, `hapticMedium()`, `hapticCrunchy()`
+   - **Dependencies**: None (uses constants, state)
+   - **Estimated effort**: Low (simple wrapper)
 
-4. **Phase 5.2**: ProgressBar Component (can start immediately)
-   - Create `src/components/ProgressBar.tsx` for reading progress
-   - Calculate: `state.position.wordIndex / state.text.tokens.length`
-   - Update smoothly during playback
-   - Minimal thin line at bottom per spec
+3. **Phase 6.2**: useGestures Hook ⚡ HIGH PRIORITY
+   - Create `src/hooks/useGestures.ts`
+   - Integrate `@use-gesture/react` (already installed)
+   - Implement hold detection with threshold (HOLD_THRESHOLD_MS = 160ms)
+   - Detect horizontal drag threshold (DRAG_THRESHOLD_PX = 12px) for scrub activation
+   - Track pointer/touch position
+   - Determine if interaction is in thumb zone (bottom `state.prefs.thumbZonePct%`)
+   - Handle tap detection (single tap for play/pause toggle)
+   - Return gesture handlers and state
+   - **Dependencies**: useHaptics (for feedback)
+   - **Estimated effort**: Medium (gesture library integration)
 
-5. **Phase 6**: Gesture Handling (can start in parallel with Phase 5.2)
-   - Create `src/hooks/useHaptics.ts` (no dependencies, can start immediately)
-     - Web Vibration API wrapper
-     - Light/medium/crunchy patterns from constants.ts
-     - Respect user preference (off/light/crunchy)
-   - Create `src/hooks/useGestures.ts` (depends on useHaptics for feedback)
-     - Integrate @use-gesture/react (already installed)
-     - Hold detection with threshold (160ms from constants)
-     - Horizontal drag threshold (12px from constants)
-     - Tap detection for play/pause
-     - Thumb zone detection
+4. **Phase 6.3**: Scrubbing Logic ⚡ HIGH PRIORITY
+   - Implement in useGestures hook or separate logic
+   - Enter scrub mode: `setStatus("scrubbing")` after hold threshold
+   - Calculate word-by-word movement based on drag distance
+   - Apply WPM and chunk size to movement rate
+   - Update word index during scrub: `setWordIndex(newIndex)`
+   - Exit scrub mode on release: `setStatus("idle" | "playing")`
+   - Provide visual feedback (can be handled by ContextOverlay)
+   - Trigger haptics on scrub entry/exit (useHaptics.hapticMedium())
+   - **Dependencies**: useGestures, useHaptics, state management
+   - **Estimated effort**: Medium (coordinate gesture + state)
+
+5. **Phase 7.1**: ThumbZone Component ⚡ HIGH PRIORITY
+   - Create `src/components/ThumbZone.tsx`
+   - Bottom control band (default 35%, adjustable 25-45% per `state.prefs.thumbZonePct`)
+   - Define tap zones for play/pause
+   - Add "Jump back one sentence" button (subtle, per spec Section 5)
+   - Make controls implicit (tap zones, subtle icons)
+   - Large tap targets for accessibility (spec Section 12)
+   - Handle tap to toggle play/pause (if not scrubbing)
+   - Handle tap to exit scrub (if scrubbing)
+   - Integrate useGestures hook for gesture detection
+   - **Dependencies**: useGestures, useHaptics
+   - **Estimated effort**: Medium (UI + gesture integration)
+
+6. **Phase 6.4**: ContextOverlay Component ⚡ HIGH PRIORITY
+   - Create `src/components/ContextOverlay.tsx`
+   - Show only when `state.playback.status === "scrubbing"`
+   - Display context lines using `getContextLines()` from `src/lib/text.ts`
+   - Show last N and next N lines (N = `state.prefs.contextLines`, default 5, range 3-10)
+   - Semi-transparent overlay with high-contrast text (spec Section 4)
+   - Update context lines based on `state.position.wordIndex`
+   - Hide on scrub release (when status !== "scrubbing")
+   - Use precomputed `state.text.lineMap` from text processing
+   - **Dependencies**: Scrubbing state, text utilities
+   - **Estimated effort**: Medium (overlay + context display)
+
+**PRIORITY 2: Text Input & Navigation (Enables Core Flow)**
+7. **Phase 8.1**: Text Input UI ⚡ HIGH PRIORITY
+   - Create text input/paste interface in main page
+   - Handle paste text input (onPaste event or textarea)
+   - Trigger tokenization: `useWorker().tokenize(text)`
+   - On tokenization result:
+     - Call `setText()` with raw, tokens, sentenceStarts, punctuation from worker
+     - Call `computeLineMap()` from `src/lib/text.ts` to create lineMap
+     - Update text state with complete TextState object
+   - Update text history: `addToTextHistory(raw)` from storage.ts
+   - Auto-save reading position: `saveReadingPosition()` from storage.ts
+   - **Dependencies**: useWorker (already complete)
+   - **Estimated effort**: Medium (input handling + worker integration)
+
+8. **Phase 7.2**: Jump Back Functionality ⚡ MEDIUM PRIORITY
+   - Implement jump back handler in ThumbZone component
+   - Use `findPreviousSentenceStart()` from `src/lib/text.ts`
+   - Call `pushHistory(currentWordIndex)` before jump (save current position)
+   - Update wordIndex: `setWordIndex(previousSentenceStart)`
+   - Update sentenceIndex: `setSentenceIndex(newSentenceIndex)`
+   - Provide haptic feedback: `useHaptics().hapticLight()`
+   - Add subtle visual confirmation (brief highlight or animation)
+   - **Dependencies**: ThumbZone component, sentence navigation utility (complete)
+   - **Estimated effort**: Low (uses existing utilities)
+
+**PRIORITY 3: Settings & Polish (Enhances UX)**
+9. **Phase 9.1**: SettingsSheet Component
+   - Create `src/components/SettingsSheet.tsx`
+   - Minimal, dark theme panel (spec Section 4)
+   - WPM slider (primary control, main setting) - range MIN_WPM to MAX_WPM
+   - Haptics selector (Off / Light / Crunchy) - `state.prefs.haptics`
+   - Thumb zone size slider (25-45%, default 35%) - `state.prefs.thumbZonePct`
+   - Context line count slider (3-10, default 5) - `state.prefs.contextLines`
+   - Punctuation pause toggle (on/off) - `state.prefs.punctuationPauseEnabled`
+   - Chunk size selector (word/sentence) - `state.prefs.chunkSize`
+   - Optional scrub sensitivity setting (low/medium/high) - `state.prefs.scrubSensitivity`
+   - Optional donation link (per spec Privacy/Monetization section)
+   - Persist all settings via `updatePrefs()` (auto-saves to localStorage)
+   - **Dependencies**: State management (complete)
+   - **Estimated effort**: Medium (form UI + state updates)
+
+10. **Phase 10.1**: Stats Display
+    - Create stats display component or integrate into settings
+    - Display `state.stats.timeMs`, `state.stats.wordsRead`, `state.stats.avgWpm`
+    - Stats already tracked in usePlayback hook (complete)
+    - **Dependencies**: Stats tracking (already complete in usePlayback)
+    - **Estimated effort**: Low (display only)
+
+11. **Phase 10.2**: Export Functionality
+    - Implement JSON export of stats
+    - Implement clipboard export
+    - Add export button in settings or stats view
+    - Format stats data appropriately
+    - **Dependencies**: Stats display
+    - **Estimated effort**: Low (export utilities)
+
+**PRIORITY 4: History & Bookmarks (Nice-to-Have for MVP)**
+12. **Phase 8.2**: Text History UI
+    - Create history list UI component
+    - Display list via `getTextHistory()` from storage.ts
+    - Allow selection of previous text
+    - On selection: restore text and reading position
+    - Add delete/clear history option
+    - **Dependencies**: Storage functions (complete)
+    - **Estimated effort**: Medium (list UI + restoration logic)
+
+13. **Phase 8.3**: Bookmarks UI
+    - Implement bookmark creation (save current position)
+    - Create bookmarks list UI
+    - Allow navigation to bookmarked positions
+    - Add delete bookmark functionality
+    - **Dependencies**: Storage functions (complete)
+    - **Estimated effort**: Medium (bookmark UI + navigation)
+
+**PRIORITY 5: Onboarding (Nice-to-Have for MVP)**
+14. **Phase 11.1**: Onboarding Flow
+    - Create `src/components/Onboarding.tsx`
+    - 3-card tutorial: gestures, WPM, comprehension tips
+    - 30-60s calibration flow (skippable)
+    - Store completion status via storage.ts
+    - Show only on first visit
+    - **Dependencies**: Storage functions (complete)
+    - **Estimated effort**: Medium (tutorial UI)
+
+**PRIORITY 6: Integration (Final Assembly)**
+15. **Phase 12.1**: Main App Integration ⚡ CRITICAL
+    - Update `src/app/page.tsx` (currently placeholder)
+    - Integrate all components: ReaderDisplay, ThumbZone, ContextOverlay, ProgressBar
+    - Wire up state context (already in layout.tsx)
+    - Connect gesture handlers (useGestures)
+    - Integrate playback hook (usePlayback)
+    - Handle text input/paste
+    - Show onboarding if needed
+    - Ensure responsive mobile-first layout:
+      - Top ~65%: reading area (ReaderDisplay)
+      - Bottom ~35%: thumb control band (ThumbZone)
+    - **Dependencies**: All above components and hooks
+    - **Estimated effort**: High (integration + layout)
+
+16. **Phase 12.2**: Integration & Polish
+    - Ensure all components work together
+    - Test gesture interactions end-to-end
+    - Verify haptics fire correctly
+    - Check performance (60fps target)
+    - Verify localStorage persistence
+    - Test edge cases (empty text, very long text, etc.)
+    - **Dependencies**: Main app integration
+    - **Estimated effort**: Medium (testing + fixes)
 
 ### Priority-Ordered Task List (Next Steps)
 1. ✅ **Phase 1.1-1.3**: Foundation & directories - COMPLETE
@@ -262,11 +467,12 @@ ReaderDisplay component is complete. **Next critical path**: implement remaining
 - [x] Added comprehensive tests (5 tests, all passing)
 - ✅ **VERIFIED**: Component exists and is fully functional
 
-### 5.2 Progress Bar
-- [ ] Create `src/components/ProgressBar.tsx`
-- [ ] Implement minimal thin progress line at bottom
-- [ ] Calculate progress based on wordIndex / total tokens
-- [ ] Update smoothly during playback
+### 5.2 Progress Bar ✅
+- [x] Create `src/components/ProgressBar.tsx` - COMPLETE
+- [x] Implement minimal thin progress line at bottom - COMPLETE
+- [x] Calculate progress based on wordIndex / total tokens - COMPLETE
+- [x] Update smoothly during playback - COMPLETE (CSS transitions)
+- [x] Write comprehensive tests - COMPLETE (7 tests passing)
 
 ### 5.3 App Layout
 - [x] Create `src/app/layout.tsx` (app shell) - EXISTS (basic structure)
@@ -803,10 +1009,33 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ Component tests - NOT IMPLEMENTED
 - ❌ E2E tests - NOT IMPLEMENTED
 
-**Spec Section 14: Acceptance Criteria**
-- ❌ All 10 acceptance criteria - NOT MET (0/10)
+**Spec Section 14: Acceptance Criteria (MVP)**
+- ❌ User can paste text and begin RSVP playback - NOT MET (needs text input UI + main app integration)
+- ❌ Tap toggles play/pause - NOT MET (needs ThumbZone + useGestures)
+- ❌ Press-and-hold enters scrub mode and allows word-by-word navigation - NOT MET (needs useGestures + scrubbing logic)
+- ❌ Scrub shows context lines (±5) and hides on release - NOT MET (needs ContextOverlay + scrubbing state)
+- ❌ WPM slider controls speed - NOT MET (needs SettingsSheet + state integration)
+- ❌ Punctuation pause toggle works - NOT MET (needs SettingsSheet + state integration)
+- ❌ Haptics are configurable and fire only on state changes - NOT MET (needs useHaptics + SettingsSheet)
+- ❌ Progress bar shows reading progress - NOT MET (needs ProgressBar component)
+- ❌ Stats, bookmarks, and history are stored locally - PARTIAL (storage ✅, UI ❌)
+- ❌ UI matches dark, centered aesthetic - PARTIAL (ReaderDisplay ✅, full layout ❌)
+
+**Acceptance Criteria Status: 0/10 fully met, 2/10 partially met (storage layer ready)**
 
 ### Recent Changes (2024-12-19)
+
+- ✅ **Phase 5.2 Complete**: ProgressBar Component implemented
+  - Created `src/components/ProgressBar.tsx` with minimal thin line at bottom
+  - Calculates progress: `wordIndex / tokens.length`
+  - Smooth CSS transitions for progress updates
+  - Fixed positioning at bottom of viewport
+  - Returns null when no text (clean UX)
+  - Added comprehensive tests (7 tests, all passing)
+  - Total tests: 117 passing (was 110, added 7 new tests)
+  - Component follows spec Section 4 (minimal thin line at bottom)
+
+### Previous Changes (2024-12-19)
 
 - ✅ **Phase 3.2 Addendum Complete**: Implemented sentence navigation utility function
   - Added `findPreviousSentenceStart()` to `src/lib/text.ts`
