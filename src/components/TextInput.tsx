@@ -140,6 +140,7 @@ export function TextInput() {
         </label>
         <textarea
           id="text-input"
+          data-testid="text-input"
           value={inputText}
           onChange={handleChange}
           onPaste={handlePaste}

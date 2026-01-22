@@ -5,14 +5,30 @@ const SAMPLE_TEXT = "This is a test sentence. This is another sentence. And here
 test.describe("Basic Reading Flow", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
+    
+    // Wait for page to be interactive
+    await page.waitForLoadState("domcontentloaded");
+    
+    // Handle onboarding if it appears (wait up to 2 seconds for it)
+    const onboarding = page.locator('[data-testid="onboarding"]');
+    try {
+      await onboarding.waitFor({ state: "visible", timeout: 2000 });
+      // Onboarding is visible, skip it
+      const skipButton = page.locator('button:has-text("Skip")');
+      await skipButton.waitFor({ state: "visible", timeout: 1000 });
+      await skipButton.click();
+      await page.waitForTimeout(300);
+    } catch (e) {
+      // Onboarding didn't appear or already dismissed, continue
+    }
+    
+    // Wait for textarea to be visible (with longer timeout to account for tokenization)
+    await expect(page.locator('[data-testid="text-input"], textarea')).toBeVisible({ timeout: 10000 });
   });
 
   test("should paste text and begin RSVP playback", async ({ page }) => {
-    // Wait for page to load
-    await expect(page.locator("textarea")).toBeVisible();
-
     // Paste text into input
-    const textarea = page.locator("textarea");
+    const textarea = page.locator('[data-testid="text-input"], textarea').first();
     await textarea.fill(SAMPLE_TEXT);
     await textarea.press("Enter");
 
@@ -26,7 +42,7 @@ test.describe("Basic Reading Flow", () => {
 
   test("should toggle play/pause on tap", async ({ page }) => {
     // Load text
-    const textarea = page.locator("textarea");
+    const textarea = page.locator('[data-testid="text-input"], textarea').first();
     await textarea.fill(SAMPLE_TEXT);
     await textarea.press("Enter");
 
@@ -58,7 +74,7 @@ test.describe("Basic Reading Flow", () => {
 
   test("should show progress bar when text is loaded", async ({ page }) => {
     // Load text
-    const textarea = page.locator("textarea");
+    const textarea = page.locator('[data-testid="text-input"], textarea').first();
     await textarea.fill(SAMPLE_TEXT);
     await textarea.press("Enter");
 

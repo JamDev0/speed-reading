@@ -6,8 +6,29 @@ test.describe("Stats Export", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
     
-    // Load text
-    const textarea = page.locator("textarea");
+    // Clear onboarding status to ensure consistent test state (after page loads)
+    await page.evaluate(() => {
+      localStorage.removeItem("onboarding_completed");
+    });
+    
+    // Reload to apply the change
+    await page.reload();
+    
+    // Wait for onboarding to be dismissed if it appears
+    const onboarding = page.locator('[data-testid="onboarding"]');
+    const onboardingCount = await onboarding.count();
+    if (onboardingCount > 0) {
+      const skipButton = page.locator('button:has-text("Skip"), button[aria-label*="skip" i]');
+      const skipCount = await skipButton.count();
+      if (skipCount > 0) {
+        await skipButton.first().click();
+        await page.waitForTimeout(300);
+      }
+    }
+    
+    // Wait for textarea and load text
+    await expect(page.locator('[data-testid="text-input"]')).toBeVisible({ timeout: 5000 });
+    const textarea = page.locator('[data-testid="text-input"]');
     await textarea.fill(SAMPLE_TEXT);
     await textarea.press("Enter");
 
