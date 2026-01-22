@@ -18,4 +18,5 @@
 9999999999999. When @IMPLEMENTATION_PLAN.md becomes large periodically clean out the items that are completed from the file.
 99999999999999. If you find inconsistencies in the specs/* then update the specs.
 999999999999999. IMPORTANT: Keep @AGENTS.md operational only — status updates and progress notes belong in `IMPLEMENTATION_PLAN.md`. A bloated AGENTS.md pollutes every future loop's context.
-9999999999999999. If any questions remain unanswered, create a new file at /questions/CURRENT_ISO_DATE.md containing those questions, and continue with the parts of the task that do not depend on their answers.
+9999999999999999. IMPORTANT: DO NOT CHNAGE THE PRIVATE REGISTRY CONFIG
+99999999999999999. If any questions remain unanswered, create a new file at /questions/CURRENT_ISO_DATE.md containing those questions, and continue with the parts of the task that do not depend on their answers.
