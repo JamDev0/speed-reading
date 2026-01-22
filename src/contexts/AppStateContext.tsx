@@ -38,6 +38,7 @@ export interface TextState {
   raw: string;
   tokens: string[];
   sentenceStarts: number[];
+  punctuation: string[]; // Punctuation after each token (empty string if none)
   lineMap: string[]; // precomputed lines for context
 }
 
@@ -100,6 +101,7 @@ const initialState: AppState = {
     raw: "",
     tokens: [],
     sentenceStarts: [],
+    punctuation: [],
     lineMap: [],
   },
   prefs: {
@@ -211,13 +213,14 @@ function appStateReducer(state: AppState, action: AppAction): AppState {
           history: [],
         },
       };
-    case "CLEAR_TEXT":
+      case "CLEAR_TEXT":
       return {
         ...state,
         text: {
           raw: "",
           tokens: [],
           sentenceStarts: [],
+          punctuation: [],
           lineMap: [],
         },
         position: {

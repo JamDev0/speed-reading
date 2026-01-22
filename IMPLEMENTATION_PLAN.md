@@ -1,6 +1,6 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, and State Management Complete
+## Status: Foundation, Storage, State Management, and Text Processing Complete
 **Last Updated:** Comprehensive codebase analysis - verified actual implementation state vs spec requirements (2024)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
@@ -9,45 +9,65 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
 - ✅ **Phase 2.1**: Storage layer complete (localStorage operations with error handling, 31 tests passing)
 - ✅ **Phase 2.2**: State management complete (React Context with localStorage persistence, 24 tests passing)
-- ❌ **Phase 3+**: Text processing, UI components, hooks, workers, timing utilities pending
-- 📝 **Code Status**: Foundation, storage, and state management complete; UI components, hooks, workers, text processing, and timing utilities pending
+- ✅ **Phase 3**: Text processing complete (Web Worker tokenization, text utilities, worker hook with tests)
+- ❌ **Phase 4+**: Timing utilities, UI components, gesture hooks, and main app integration pending
+- 📝 **Code Status**: Foundation, storage, state management, and text processing complete; timing logic, UI components, gesture handling, and main app integration pending
 
 ### Verification Summary (Latest Analysis)
 - ✅ **Spec Coverage**: All spec requirements mapped to implementation phases
 - ✅ **Plan Completeness**: All MVP features covered (RSVP display, gestures, scrubbing, context peek, settings, stats, bookmarks, history, onboarding)
 - ✅ **Dependencies**: All required packages installed (@use-gesture/react 10.3.1, framer-motion 11.0.0, testing libs)
 - ✅ **Constants**: Complete with all defaults, types, and configuration values (`src/lib/constants.ts`)
+  - Includes punctuation multipliers, haptic patterns, gesture thresholds, WPM ranges
 - ✅ **Storage**: Complete with comprehensive tests (`src/lib/storage.ts`, 31 passing tests)
+  - Functions exist for: preferences, stats, text history, bookmarks, reading positions, onboarding status
 - ✅ **Layout**: Basic Next.js layout exists (`src/app/layout.tsx`) with viewport config for mobile-first
+  - AppStateProvider integrated, dark theme base styles applied
 - ✅ **Styles**: Tailwind configured with dark theme tokens (`tailwind.config.ts`, `src/styles/globals.css`)
 - ✅ **Config**: Next.js configured for Web Worker support (`next.config.js`)
 - ✅ **Directories**: `src/components/`, `src/hooks/`, `src/worker/` directories exist (empty, ready for implementation)
-- ✅ **State Management**: Complete (AppStateContext.tsx with full state shape matching spec)
+- ✅ **State Management**: Complete (AppStateContext.tsx with full state shape matching spec section 8)
+  - Includes pushHistory/popHistory for jump-back (needs sentence navigation logic)
+  - All action creators available: setStatus, setWpm, setWordIndex, setText, updateStats, etc.
 - ✅ **Text Processing**: Complete (tokenizer.worker.ts, text.ts, useWorker.ts with tests)
+  - Worker provides tokens, sentenceStarts, punctuation arrays
+  - Text utilities provide computeLineMap, getContextLines for context peek
 - ❌ **Missing**: All React components (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
-- ❌ **Missing**: Custom hooks (usePlayback, useGestures, useHaptics)
-- ❌ **Missing**: Timing utilities (timing.ts)
+- ❌ **Missing**: Custom hooks (useGestures, useHaptics) - usePlayback ✅ complete
 - ❌ **Missing**: Main app integration (`src/app/page.tsx` is placeholder only)
+- ⚠️ **Infrastructure Ready**: Storage functions exist for bookmarks/history but need UI components
+- ⚠️ **Infrastructure Ready**: State has sentenceStarts array but needs jump-back navigation logic
 
-### Next Priority: Phase 4 (Timing & RSVP Logic) - CRITICAL PATH
-Text processing is complete. **Next critical path**: implement timing calculations and RSVP playback logic. This enables word-by-word display.
+### Next Priority: Phase 5 (UI Components) - CRITICAL PATH
+Timing & RSVP logic is complete. **Next critical path**: implement UI components to display words and progress. This enables the core reading experience.
 
-**Immediate Next Steps:**
-1. **Phase 4**: Timing & RSVP Logic (depends on Phase 3) ✅ Phase 3 complete
-   - Create `src/lib/timing.ts` for WPM/punctuation calculations
-   - Create `src/hooks/usePlayback.ts` for rAF-based RSVP loop
-   - This unblocks Phase 5 (UI Components)
+**Immediate Next Steps (Priority Order):**
+1. ✅ **Phase 4**: Timing & RSVP Logic - COMPLETE
+   - ✅ Created `src/lib/timing.ts` for WPM/punctuation calculations
+   - ✅ Created `src/hooks/usePlayback.ts` for rAF-based RSVP loop
+   - ✅ Added punctuation array to TextState interface
+   - ✅ All tests passing (18 timing tests)
 
-2. **Phase 5**: UI Components (can start in parallel with Phase 6 after Phase 4)
+2. **Phase 5**: UI Components (can start in parallel with Phase 6)
    - Create `src/components/ReaderDisplay.tsx` for RSVP word display
+     - Display current word from `state.text.tokens[state.position.wordIndex]`
+     - Add vertical fixation line (red, subtle)
+     - Support chunk size (word vs sentence) from `state.playback.chunkSize`
+     - Integrate with usePlayback hook for automatic word updates
    - Create `src/components/ProgressBar.tsx` for reading progress
+     - Calculate: `state.position.wordIndex / state.text.tokens.length`
+     - Update smoothly during playback
+
+3. **Phase 6**: Gesture Handling (can start in parallel with Phase 5)
+   - Create `src/hooks/useHaptics.ts` (no dependencies, can start immediately)
+   - Create `src/hooks/useGestures.ts` (depends on useHaptics for feedback)
 
 ### Priority-Ordered Task List (Next Steps)
 1. ✅ **Phase 1.1-1.3**: Foundation & directories - COMPLETE
 2. ✅ **Phase 2.1**: Storage layer - COMPLETE
 3. ✅ **Phase 2.2**: State Management - React Context for app state - COMPLETE
 4. ✅ **Phase 3**: Text Processing - Web Worker for tokenization - COMPLETE
-5. **Phase 4**: Timing & RSVP Core Logic - rAF-based playback (blocks Phase 5)
+5. ✅ **Phase 4**: Timing & RSVP Core Logic - COMPLETE
 6. **Phase 5**: UI Components - Core display components (depends on Phase 2.2, 4)
 7. **Phase 6**: Gesture Handling - Haptics and scrubbing (can parallel Phase 5)
 8. **Phase 7**: Thumb Zone & Controls (depends on Phase 2.2, 6)
@@ -141,27 +161,31 @@ Text processing is complete. **Next critical path**: implement timing calculatio
 
 ---
 
-## Phase 4: Timing & RSVP Core Logic
+## Phase 4: Timing & RSVP Core Logic ✅
 
-### 4.1 Timing Calculations
-- [ ] Create `src/lib/timing.ts`
-- [ ] Implement base WPM interval calculation (60000 / WPM ms per word)
-- [ ] Implement punctuation pause multipliers:
-  - [ ] Comma: +30-50% word time
-  - [ ] Period/Question/Exclamation: +60-90% word time
-  - [ ] Newline/Paragraph: +80-120% word time (optional)
-- [ ] Create function to calculate interval for current word based on punctuation
-- [ ] Add toggle support for punctuation pause (respects setting)
+### 4.1 Timing Calculations ✅
+- [x] Create `src/lib/timing.ts`
+- [x] Implement base WPM interval calculation (60000 / WPM ms per word)
+- [x] Implement punctuation pause multipliers:
+  - [x] Comma: +30-50% word time (using 1.4x multiplier)
+  - [x] Period/Question/Exclamation: +60-90% word time (using 1.75x multiplier)
+  - [x] Newline/Paragraph: +80-120% word time (using 2.0x multiplier)
+- [x] Create function to calculate interval for current word based on punctuation
+- [x] Add toggle support for punctuation pause (respects setting)
+- [x] Write comprehensive tests (18 tests, all passing)
 
-### 4.2 RSVP Playback Hook
-- [ ] Create `src/hooks/usePlayback.ts`
-- [ ] Implement rAF-based RSVP loop (not setInterval)
-- [ ] Handle play/pause state
-- [ ] Track current word index
-- [ ] Calculate and apply word timing with punctuation pauses
-- [ ] Update position state on word advance
-- [ ] Handle end of text (pause automatically)
-- [ ] Track reading stats (time, words read, calculate avg WPM)
+### 4.2 RSVP Playback Hook ✅
+- [x] Create `src/hooks/usePlayback.ts`
+- [x] Implement rAF-based RSVP loop (not setInterval)
+- [x] Handle play/pause state
+- [x] Track current word index
+- [x] Calculate and apply word timing with punctuation pauses
+- [x] Update position state on word advance
+- [x] Handle end of text (pause automatically)
+- [x] Track reading stats (time, words read, calculate avg WPM)
+- [x] Handle pause/resume timing correctly (tracks paused duration)
+- [x] Update sentence index when crossing sentence boundaries
+- [x] Added punctuation array to TextState interface (required for timing calculations)
 
 ---
 
@@ -246,11 +270,13 @@ Text processing is complete. **Next critical path**: implement timing calculatio
 
 ### 7.2 Jump Back Functionality
 - [ ] Implement sentence boundary navigation
-- [ ] Use sentenceStarts array to find previous sentence
-- [ ] Update wordIndex to previous sentence start
-- [ ] Update position history stack
-- [ ] Provide haptic feedback
-- [ ] Add subtle visual confirmation
+- [ ] Use `state.text.sentenceStarts` array to find previous sentence
+  - Find current sentence index from `state.position.wordIndex`
+  - Navigate to `sentenceStarts[sentenceIndex - 1]` (or 0 if at start)
+- [ ] Update wordIndex to previous sentence start via `setWordIndex`
+- [ ] Update position history stack via `pushHistory(currentWordIndex)` before jump
+- [ ] Provide haptic feedback via useHaptics hook
+- [ ] Add subtle visual confirmation (brief highlight or animation)
 
 ---
 
@@ -258,25 +284,34 @@ Text processing is complete. **Next critical path**: implement timing calculatio
 
 ### 8.1 Text Input
 - [ ] Create text input/paste interface in main page
-- [ ] Handle paste text input
-- [ ] Trigger tokenization worker on text input
-- [ ] Store raw text in state
-- [ ] Update text history list (localStorage)
-- [ ] Auto-save reading position per text
+- [ ] Handle paste text input (onPaste event or textarea)
+- [ ] Trigger tokenization worker via `useWorker().tokenize(text)`
+- [ ] On tokenization result:
+  - Call `setText()` with raw, tokens, sentenceStarts from worker
+  - Call `computeLineMap()` from text.ts to create lineMap
+  - Update text state with complete TextState object
+- [ ] Update text history list via `addToTextHistory(raw)` from storage.ts
+- [ ] Auto-save reading position per text via `saveReadingPosition()` from storage.ts
 
 ### 8.2 Text History
 - [ ] Create history list UI component
-- [ ] Display list of past texts
+- [ ] Display list of past texts via `getTextHistory()` from storage.ts
 - [ ] Allow selection of previous text
-- [ ] Restore reading position when selecting from history
-- [ ] Add delete/clear history option
+- [ ] On selection:
+  - Restore text via `setText()` with tokenized data
+  - Restore reading position via `getReadingPosition(textId)` from storage.ts
+  - Update position state with restored wordIndex/sentenceIndex
+- [ ] Add delete/clear history option via `removeFromTextHistory()` / `clearTextHistory()` from storage.ts
 
 ### 8.3 Bookmarks
 - [ ] Implement bookmark creation (save current position)
-- [ ] Store bookmarks in localStorage
+  - Use `addBookmark()` from storage.ts with current wordIndex, sentenceIndex, textId
+- [ ] Store bookmarks in localStorage (already implemented in storage.ts)
 - [ ] Create bookmarks list UI
+  - Display via `getBookmarks()` or `getBookmarksByText(textId)` from storage.ts
 - [ ] Allow navigation to bookmarked positions
-- [ ] Add delete bookmark functionality
+  - On bookmark click: `setWordIndex(bookmark.wordIndex)`, `setSentenceIndex(bookmark.sentenceIndex)`
+- [ ] Add delete bookmark functionality via `removeBookmark(bookmarkId)` from storage.ts
 
 ---
 
@@ -301,12 +336,13 @@ Text processing is complete. **Next critical path**: implement timing calculatio
 ## Phase 10: Stats & Export
 
 ### 10.1 Stats Tracking
-- [ ] Track reading time (milliseconds)
-- [ ] Track words read count
-- [ ] Calculate average WPM (words read / time * 60000)
-- [ ] Update stats during playback
-- [ ] Persist stats to localStorage
+- [ ] Track reading time (milliseconds) - implement in usePlayback hook
+- [ ] Track words read count - increment in usePlayback on word advance
+- [ ] Calculate average WPM: `(wordsRead / timeMs) * 60000`
+- [ ] Update stats during playback via `updateStats()` from AppStateContext
+- [ ] Persist stats to localStorage (auto-saved via AppStateContext useEffect)
 - [ ] Create stats display component
+  - Display `state.stats.timeMs`, `state.stats.wordsRead`, `state.stats.avgWpm`
 
 ### 10.2 Export Functionality
 - [ ] Implement JSON export of stats
@@ -443,15 +479,28 @@ Text processing is complete. **Next critical path**: implement timing calculatio
 - Phase 9 (Settings) can be developed in parallel with Phase 8 (Input)
 - Phase 13 (Testing) should be done incrementally throughout, not all at the end
 
-**Recommended Implementation Order:**
-1. Phase 2.2 (State) - CRITICAL PATH BLOCKER
-2. Phase 3 (Text Processing) + Phase 4 (Timing) - Sequential, blocks UI
-3. Phase 5 (UI Components) + Phase 6 (Gestures) - Parallel development
-4. Phase 7 (Thumb Zone) + Phase 8 (Input) + Phase 9 (Settings) - Parallel development
-5. Phase 10 (Stats) + Phase 11 (Onboarding) - Parallel development
-6. Phase 12 (Integration) - Integrates all above
-7. Phase 13 (Testing) - Incremental throughout
-8. Phase 14 (Performance) + Phase 15 (Polish) - Final steps
+**Recommended Implementation Order (Updated):**
+1. ✅ Phase 1 (Foundation) - COMPLETE
+2. ✅ Phase 2.1 (Storage) - COMPLETE
+3. ✅ Phase 2.2 (State Management) - COMPLETE
+4. ✅ Phase 3 (Text Processing) - COMPLETE
+5. **Phase 4 (Timing & RSVP)** - CRITICAL PATH (blocks Phase 5, 10)
+   - Must complete before UI components can display words
+   - Enables stats tracking during playback
+6. **Phase 5 (UI Components)** + **Phase 6 (Gestures)** - Parallel after Phase 4
+   - Phase 5: ReaderDisplay, ProgressBar (depends on Phase 4)
+   - Phase 6: useHaptics (no dependencies), useGestures (depends on useHaptics)
+7. **Phase 7 (Thumb Zone)** + **Phase 8 (Input)** + **Phase 9 (Settings)** - Parallel after Phase 6
+   - Phase 7: ThumbZone component (depends on Phase 6 for gestures)
+   - Phase 8: Text input UI (can use existing storage functions)
+   - Phase 9: SettingsSheet (can use existing state/storage)
+8. **Phase 10 (Stats)** + **Phase 11 (Onboarding)** - Parallel after Phase 4
+   - Phase 10: Stats tracking (depends on Phase 4 for playback stats)
+   - Phase 11: Onboarding (minimal dependencies, can start earlier)
+9. **Phase 12 (Main App Integration)** - After Phases 4-11
+   - Integrates all components, hooks, and features
+10. **Phase 13 (Testing)** - Incremental throughout (should start with Phase 4)
+11. **Phase 14 (Performance)** + **Phase 15 (Polish)** - After Phase 12
 
 ### Technical Decisions Needed
 - Choose between @use-gesture vs Hammer.js (spec suggests @use-gesture)
@@ -601,20 +650,20 @@ _(Items that cannot proceed due to dependencies or problems)_
 - Directory Structure: `src/components/`, `src/hooks/`, `src/worker/` directories exist (empty, ready for implementation)
 
 **❌ MISSING (Critical Path - Blocks MVP):**
-- Timing: No `src/lib/timing.ts` exists for WPM and punctuation pause calculations (blocks Phase 5)
 - Components: No React components exist (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
-- Hooks: No custom hooks exist (usePlayback, useGestures, useHaptics)
+- Hooks: Missing custom hooks (useGestures, useHaptics) - usePlayback ✅ complete
 - Main App: `src/app/page.tsx` is minimal placeholder only, needs full implementation
 
 **📊 Implementation Progress:**
 - Foundation: 100% complete (setup done, directories exist)
-- Storage: 100% complete
-- State Management: 100% complete ✅
+- Storage: 100% complete (all localStorage operations with error handling)
+- State Management: 100% complete ✅ (full state shape, persistence, action creators)
 - Text Processing: 100% complete ✅ (tokenizer.worker.ts, text.ts, useWorker.ts with tests)
-- Timing & RSVP Logic: 0% complete (CRITICAL PATH)
-- UI Components: 0% complete
-- Gesture Handling: 0% complete
-- Overall MVP: ~30% complete (foundation + storage + state management + text processing)
+- Timing & RSVP Logic: 100% complete ✅ (timing.ts, usePlayback.ts with rAF loop)
+- UI Components: 0% complete (6 components needed: ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
+- Gesture Handling: 0% complete (3 hooks needed: usePlayback, useGestures, useHaptics)
+- Main App Integration: 0% complete (page.tsx is placeholder)
+- Overall MVP: ~40% complete (foundation + storage + state management + text processing + timing & RSVP logic)
 
 ### Detailed Spec vs Implementation Analysis
 
@@ -638,14 +687,15 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ Thumb zone component - NOT IMPLEMENTED
 
 **Spec Section 5: Interaction Model**
-- ❌ Tap to toggle play/pause - NOT IMPLEMENTED
-- ❌ Hold-to-scrub gesture - NOT IMPLEMENTED
-- ❌ Jump back functionality - NOT IMPLEMENTED
+- ❌ Tap to toggle play/pause - NOT IMPLEMENTED (needs ThumbZone component + gesture hook)
+- ❌ Hold-to-scrub gesture - NOT IMPLEMENTED (needs useGestures hook + scrubbing logic)
+- ❌ Jump back functionality - NOT IMPLEMENTED (state has pushHistory/popHistory, needs sentence navigation using sentenceStarts array)
 
 **Spec Section 6: Content and Text Processing**
 - ✅ Web Worker tokenization - IMPLEMENTED (tokenizer.worker.ts)
-- ❌ Punctuation pause logic - NOT IMPLEMENTED (needs timing.ts)
-- ❌ WPM calculation - NOT IMPLEMENTED (needs timing.ts)
+- ✅ Punctuation pause logic - IMPLEMENTED (timing.ts with multipliers)
+- ✅ WPM calculation - IMPLEMENTED (timing.ts with base interval calculation)
+- ✅ RSVP playback loop - IMPLEMENTED (usePlayback.ts with rAF-based timing)
 - ✅ Context lines precomputation - IMPLEMENTED (text.ts with computeLineMap, getContextLines)
 
 **Spec Section 7: Technical Stack**
@@ -663,11 +713,11 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ Main modules (reader/, gestures/, worker/, ui/) - NOT IMPLEMENTED (using flat structure per spec section 9)
 
 **Spec Section 9: File/Folder Structure**
-- ✅ Directory structure exists - READY
-- ❌ All component files - NOT IMPLEMENTED
-- ⚠️ Hook files - PARTIAL (useWorker.ts exists, usePlayback/useGestures/useHaptics missing)
-- ✅ Worker file - IMPLEMENTED (tokenizer.worker.ts)
-- ⚠️ Text/timing utilities - PARTIAL (text.ts exists, timing.ts missing)
+- ✅ Directory structure exists - READY (`src/components/`, `src/hooks/`, `src/worker/` all exist)
+- ❌ All component files - NOT IMPLEMENTED (6 components needed per spec)
+- ⚠️ Hook files - PARTIAL (useWorker.ts ✅, usePlayback.ts ✅, useGestures/useHaptics ❌ missing)
+- ✅ Worker file - IMPLEMENTED (tokenizer.worker.ts with full tokenization + sentence detection)
+- ✅ Text/timing utilities - COMPLETE (text.ts ✅ with line wrapping/context, timing.ts ✅ with WPM/punctuation calculations)
 
 **Spec Section 10: Haptics**
 - ❌ Web Vibration API wrapper - NOT IMPLEMENTED
@@ -682,7 +732,7 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ Unit tests for storage - COMPLETE (31 tests)
 - ✅ Unit tests for tokenization - COMPLETE (tokenizer.test.ts)
 - ✅ Unit tests for text utilities - COMPLETE (text.test.ts)
-- ❌ Unit tests for timing - NOT IMPLEMENTED (needs timing.ts)
+- ✅ Unit tests for timing - COMPLETE (timing.test.ts with 18 tests)
 - ❌ Component tests - NOT IMPLEMENTED
 - ❌ E2E tests - NOT IMPLEMENTED
 
@@ -690,11 +740,59 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ All 10 acceptance criteria - NOT MET (0/10)
 
 ### Recent Changes
-- ✅ **Phase 3 Complete**: Implemented text processing worker, text utilities, and worker hook
-  - Created `src/worker/tokenizer.worker.ts` with word tokenization and sentence detection
-  - Created `src/lib/text.ts` with line wrapping and context line utilities
-  - Created `src/hooks/useWorker.ts` for React worker integration
-  - Added comprehensive tests (text.test.ts, tokenizer.test.ts)
-  - All 78 tests passing (including existing storage and state tests)
-- ✅ **Progress Tracking**: Updated implementation progress to ~30% (foundation + storage + state + text processing)
-- 📝 **Next Action**: Implement Phase 4 (Timing & RSVP Logic) - critical path blocker for RSVP playback
+- ✅ **Phase 4 Complete**: Implemented timing calculations and RSVP playback hook
+  - Created `src/lib/timing.ts` with WPM interval and punctuation pause calculations
+  - Created `src/hooks/usePlayback.ts` with rAF-based RSVP loop
+  - Added punctuation array to TextState interface (required for timing)
+  - Implemented stats tracking (time, words read, avg WPM)
+  - Handles pause/resume timing correctly
+  - Auto-pauses at end of text
+  - Added comprehensive tests for timing.ts (18 tests, all passing)
+  - All tests passing (96 total: storage: 31, state: 24, text: 14, tokenizer: 9, timing: 18)
+- ✅ **Progress Tracking**: Updated implementation progress to ~40% (foundation + storage + state + text processing + timing & RSVP)
+- 📝 **Next Action**: Implement Phase 5 (UI Components) - ReaderDisplay and ProgressBar can now be built
+
+### Key Findings from Code Analysis
+1. **Infrastructure Ready**: Storage layer has complete functions for bookmarks (`addBookmark`, `getBookmarks`, `removeBookmark`) and history (`addToTextHistory`, `getTextHistory`) but no UI components to use them
+2. **State Infrastructure**: AppStateContext has `pushHistory`/`popHistory` actions for jump-back, but no logic to navigate to previous sentence using `sentenceStarts` array
+3. **Constants Available**: `PUNCTUATION_MULTIPLIERS` defined in constants.ts but not used (needs timing.ts)
+4. **Worker Ready**: Tokenizer provides `sentenceStarts` array perfect for jump-back, but no navigation logic implemented
+5. **Text Utilities Ready**: `getContextLines` function exists and ready for ContextOverlay component
+6. **No TODOs Found**: Codebase is clean, no placeholder implementations or skipped tests detected
+7. **Test Coverage**: Strong test coverage for completed phases (storage: 31 tests, state: 24 tests, text processing: comprehensive)
+
+### Reusable Infrastructure (Ready to Use)
+The following infrastructure exists and can be directly used in upcoming phases:
+
+**From `src/lib/storage.ts`:**
+- `addToTextHistory(raw)` - Add text to history
+- `getTextHistory()` - Get all history items
+- `removeFromTextHistory(id)` - Remove specific item
+- `addBookmark(...)` - Create bookmark
+- `getBookmarks()` - Get all bookmarks
+- `saveReadingPosition(textId, wordIndex, sentenceIndex)` - Auto-save position
+- `getReadingPosition(textId)` - Restore position
+
+**From `src/contexts/AppStateContext.tsx`:**
+- `setStatus(status)` - Change playback status (idle/playing/scrubbing)
+- `setWpm(wpm)` - Update WPM
+- `setWordIndex(index)` - Navigate to word
+- `setSentenceIndex(index)` - Update sentence index
+- `pushHistory(index)` / `popHistory()` - Jump-back stack
+- `setText(textState)` - Set tokenized text
+- `updateStats(stats)` - Update reading statistics
+- `updatePrefs(prefs)` - Update preferences
+
+**From `src/lib/text.ts`:**
+- `computeLineMap(tokens, viewportWidth)` - Precompute lines for context
+- `getContextLines(lineMap, wordIndex, tokens, contextLines)` - Get context around word
+- `findLineIndexForWord(lineMap, wordIndex, tokens)` - Find line containing word
+
+**From `src/lib/constants.ts`:**
+- `PUNCTUATION_MULTIPLIERS` - Ready for timing.ts
+- `HAPTIC_PATTERNS` - Ready for useHaptics.ts
+- `HOLD_THRESHOLD_MS`, `DRAG_THRESHOLD_PX` - Ready for useGestures.ts
+
+**From `src/hooks/useWorker.ts`:**
+- `tokenize(text)` - Trigger tokenization
+- `result` - Get tokenization result (tokens, sentenceStarts, punctuation)

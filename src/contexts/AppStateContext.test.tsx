@@ -237,6 +237,7 @@ describe("AppStateContext", () => {
         raw: "Hello world. This is a test.",
         tokens: ["Hello", "world.", "This", "is", "a", "test."],
         sentenceStarts: [0, 2],
+        punctuation: ["", ".", "", "", "", "."],
         lineMap: ["Hello world.", "This is a test."],
       };
 
@@ -258,6 +259,7 @@ describe("AppStateContext", () => {
           raw: "Test text",
           tokens: ["Test", "text"],
           sentenceStarts: [0],
+          punctuation: ["", ""],
           lineMap: ["Test text"],
         });
         result.current.setWordIndex(5);
