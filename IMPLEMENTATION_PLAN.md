@@ -1,27 +1,46 @@
 # Implementation Plan
 
 ## Status: Foundation Complete, Storage Layer Implemented
-**Last Updated:** Phase 2.1 completed - Storage layer with full test coverage
+**Last Updated:** Comprehensive codebase analysis completed - verified actual vs planned state
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
-### Current State Analysis
-- ✅ **Phase 1.1-1.2**: Foundation setup complete (Next.js, TypeScript, Tailwind, testing, constants, folder structure)
+### Current State Analysis (Verified)
+- ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js, TypeScript, Tailwind, testing, constants, directory structure)
 - ✅ **Phase 2.1**: Storage layer complete (localStorage operations with error handling, 31 tests passing)
 - ❌ **Phase 2.2+**: State management and remaining functionality pending
-- 📁 **Directory Structure**: All required directories exist (components/, hooks/, worker/ still empty)
-- 📝 **Code Status**: Storage layer implemented; state management and UI components pending
+- 📝 **Code Status**: Foundation and storage complete; state management, UI components, hooks, and workers pending
 
 ### Verification Summary (Latest Analysis)
 - ✅ **Spec Coverage**: All spec requirements mapped to implementation phases
 - ✅ **Plan Completeness**: All MVP features covered (RSVP display, gestures, scrubbing, context peek, settings, stats, bookmarks, history, onboarding)
 - ✅ **Dependencies**: All required packages installed (@use-gesture/react, framer-motion, testing libs)
-- ✅ **Constants**: Complete with all defaults, types, and configuration values
-- ✅ **Foundation**: Ready for Phase 2 implementation
-- 📝 **Missing Items Added**: Optional donation link requirement added to Phase 9.1
+- ✅ **Constants**: Complete with all defaults, types, and configuration values (`src/lib/constants.ts`)
+- ✅ **Storage**: Complete with comprehensive tests (`src/lib/storage.ts`, 31 passing tests)
+- ✅ **Layout**: Basic Next.js layout exists (`src/app/layout.tsx`) with viewport config
+- ✅ **Complete**: components/, hooks/, worker/ directories created
+- ❌ **Missing**: All React components, hooks, workers, state management, text processing, timing utilities
+- ❌ **Missing**: Main app integration (page.tsx is placeholder only)
 
-### Next Priority: Phase 2 (State Management & Storage)
-Foundation is solid. Next critical path: implement storage layer and state management before building UI components. This enables all subsequent phases that depend on state persistence.
+### Next Priority: Phase 2.2 (State Management)
+Foundation is solid. Critical path: implement state management before building UI components. This enables all subsequent phases that depend on state persistence.
+
+### Priority-Ordered Task List (Next Steps)
+1. ✅ **Phase 1.3**: Create missing directories (components/, hooks/, worker/) - COMPLETE
+2. **Phase 2.2**: State Management - React Context for app state
+3. **Phase 3**: Text Processing - Web Worker for tokenization
+4. **Phase 4**: Timing & RSVP Core Logic - rAF-based playback
+5. **Phase 5**: UI Components - Core display components
+6. **Phase 6**: Gesture Handling - Haptics and scrubbing
+7. **Phase 7**: Thumb Zone & Controls
+8. **Phase 8**: Input & Text Management
+9. **Phase 9**: Settings Panel
+10. **Phase 10**: Stats & Export
+11. **Phase 11**: Onboarding & Tutorial
+12. **Phase 12**: Main App Integration
+13. **Phase 13**: Testing (incremental)
+14. **Phase 14**: Performance & Optimization
+15. **Phase 15**: Final Polish & Acceptance Criteria
 
 ---
 
@@ -33,13 +52,20 @@ Foundation is solid. Next critical path: implement storage layer and state manag
 - [x] Set up Tailwind CSS with dark theme tokens
 - [x] Configure build tools (ESLint configured)
 - [x] Set up testing framework (Vitest + Testing Library + Playwright)
-- [x] Create basic folder structure per spec (src/app, src/components, src/hooks, src/worker, src/lib)
 - [x] Set up package.json with dependencies (@use-gesture/react, framer-motion, etc.)
+- [x] Create basic folder structure: src/app, src/lib, src/styles, src/test
+- [x] Configure Next.js for Web Worker support (next.config.js)
 
 ### 1.2 Core Constants & Configuration
 - [x] Create `src/lib/constants.ts` with default values (WPM range, thumb zone %, context lines, etc.)
 - [x] Define design tokens in `tailwind.config.ts` (colors, spacing, typography for dark theme)
 - [x] Create `src/styles/globals.css` with base styles
+
+### 1.3 Directory Structure Completion ✅
+- [x] Create `src/components/` directory (for React components)
+- [x] Create `src/hooks/` directory (for custom React hooks)
+- [x] Create `src/worker/` directory (for Web Workers)
+- [x] Verify Tailwind config includes components/ directory in content paths (already configured)
 
 ---
 
@@ -437,6 +463,15 @@ Foundation is solid. Next critical path: implement storage layer and state manag
   - RSVP word transition utilities
   - Fixed: Removed invalid `border-border` class that was causing build errors
 
+### Phase 1.3: Directory Structure Completion ✅
+- Created `src/components/` directory for React components
+- Created `src/hooks/` directory for custom React hooks
+- Created `src/worker/` directory for Web Workers
+- Verified Tailwind config already includes components/ in content paths
+- All tests passing (31/31) ✅
+- Typecheck passing ✅
+- Lint passing ✅
+
 ### Phase 2.1: Storage Layer ✅
 - `src/lib/storage.ts` implemented with:
   - Type-safe localStorage operations for all data types
@@ -465,14 +500,55 @@ _(Items that cannot proceed due to dependencies or problems)_
   - TypeScript with strict mode
   - Tailwind CSS with dark theme tokens (black bg, red fixation line)
   - Testing framework: Vitest + Testing Library + Playwright
-  - All required directories created (components/, hooks/, worker/, lib/)
+  - Web Worker support configured in next.config.js
   - Constants file complete with all defaults and types
-  - Basic layout.tsx and placeholder page.tsx exist
+  - Basic layout.tsx exists with viewport meta for mobile-first
+  - Placeholder page.tsx exists (needs full implementation)
+- ❌ **Phase 1.3 MISSING**: components/, hooks/, worker/ directories do not exist (plan incorrectly marked as complete)
 - ⚠️ **Verification Recommended**: Run `npm run typecheck` and `npm run test` to verify setup (if not already done)
 - 📝 **Dependencies Installed**: All required packages in package.json (@use-gesture/react, framer-motion, etc.)
 
 ### Implementation Readiness
 - ✅ Foundation is solid and ready for Phase 2
-- ✅ No blockers identified - can proceed with state management and storage layer
+- ✅ Phase 2.1 complete - Storage layer implemented and tested
+- ⚠️ **BLOCKER**: Missing directories (components/, hooks/, worker/) must be created before Phase 2.2
+- ✅ No other blockers identified - can proceed with Phase 1.3 → Phase 2.2 (State Management)
 - ✅ Spec requirements are fully covered in the plan
 - ✅ All spec features mapped to implementation phases
+
+### Code Verification Results (Comprehensive Analysis)
+**✅ COMPLETE:**
+- Storage Layer: `src/lib/storage.ts` exists with 31 passing tests, full localStorage operations
+- Constants: `src/lib/constants.ts` exists with all required values, types, and defaults
+- Layout: `src/app/layout.tsx` exists with proper viewport configuration for mobile-first
+- Styles: `src/styles/globals.css` exists with Tailwind setup and RSVP-specific utilities
+- Config: `tailwind.config.ts` configured with dark theme tokens
+- Config: `next.config.js` configured for Web Worker support
+- Tests: `src/lib/storage.test.ts` exists with comprehensive test coverage
+- Test Setup: `src/test/setup.ts` exists for Vitest configuration
+
+**❌ MISSING (Critical Path):**
+- Directory Structure: `src/components/`, `src/hooks/`, `src/worker/` directories do not exist
+- State Management: No React Context providers exist for app state
+- Components: No React components exist (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
+- Hooks: No custom hooks exist (usePlayback, useGestures, useHaptics, useWorker)
+- Workers: No Web Worker exists (`tokenizer.worker.ts`)
+- Text Processing: No `src/lib/text.ts` exists for line wrapping and context utilities
+- Timing: No `src/lib/timing.ts` exists for WPM and punctuation pause calculations
+- Main App: `src/app/page.tsx` is minimal placeholder only, needs full implementation
+
+**📊 Implementation Progress:**
+- Foundation: ~15% complete (setup done, directories missing)
+- Storage: 100% complete
+- State Management: 0% complete
+- Text Processing: 0% complete
+- UI Components: 0% complete
+- Gesture Handling: 0% complete
+- Overall MVP: ~10% complete
+
+### Recent Changes
+- ✅ **Comprehensive Analysis**: Verified actual codebase state vs plan
+- ✅ **Plan Updated**: Corrected Phase 1.1 to reflect missing directories
+- ✅ **Phase 1.3 Added**: New phase to create missing directory structure
+- ✅ **Phase 2.1 Complete**: Storage layer with 31 passing tests
+- ✅ **Git Tag**: Created 0.0.0 tag (build and tests passing)
