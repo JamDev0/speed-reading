@@ -7,6 +7,7 @@ import {
   computeLineMap,
   getContextLines,
   findLineIndexForWord,
+  findPreviousSentenceStart,
 } from "./text";
 
 describe("text utilities", () => {
@@ -111,6 +112,68 @@ describe("text utilities", () => {
       expect(findLineIndexForWord(lineMap, 100, tokens)).toBe(
         lineMap.length - 1
       );
+    });
+  });
+
+  describe("findPreviousSentenceStart", () => {
+    it("should find previous sentence start for word in middle sentence", () => {
+      // Sentence 0: words 0-4, Sentence 1: words 5-9, Sentence 2: words 10-14
+      const sentenceStarts = [0, 5, 10];
+      expect(findPreviousSentenceStart(7, sentenceStarts)).toBe(5);
+      expect(findPreviousSentenceStart(12, sentenceStarts)).toBe(10);
+    });
+
+    it("should return 0 when at first sentence", () => {
+      const sentenceStarts = [0, 5, 10];
+      expect(findPreviousSentenceStart(0, sentenceStarts)).toBe(0);
+      expect(findPreviousSentenceStart(3, sentenceStarts)).toBe(0);
+      expect(findPreviousSentenceStart(4, sentenceStarts)).toBe(0);
+    });
+
+    it("should handle wordIndex exactly at sentence start", () => {
+      const sentenceStarts = [0, 5, 10];
+      // At sentence 1 start, should return sentence 0 start
+      expect(findPreviousSentenceStart(5, sentenceStarts)).toBe(0);
+      // At sentence 2 start, should return sentence 1 start
+      expect(findPreviousSentenceStart(10, sentenceStarts)).toBe(5);
+    });
+
+    it("should handle empty sentenceStarts array", () => {
+      expect(findPreviousSentenceStart(5, [])).toBe(0);
+    });
+
+    it("should handle wordIndex less than 0", () => {
+      const sentenceStarts = [0, 5, 10];
+      expect(findPreviousSentenceStart(-1, sentenceStarts)).toBe(0);
+    });
+
+    it("should handle wordIndex before first sentence start", () => {
+      // Edge case: sentenceStarts might not start at 0 (though it should per our tokenizer)
+      const sentenceStarts = [3, 8, 15];
+      expect(findPreviousSentenceStart(1, sentenceStarts)).toBe(0);
+    });
+
+    it("should handle wordIndex beyond last sentence", () => {
+      const sentenceStarts = [0, 5, 10];
+      // Word index 100 is beyond last sentence, should return start of last sentence
+      expect(findPreviousSentenceStart(100, sentenceStarts)).toBe(10);
+    });
+
+    it("should handle single sentence", () => {
+      const sentenceStarts = [0];
+      expect(findPreviousSentenceStart(0, sentenceStarts)).toBe(0);
+      expect(findPreviousSentenceStart(5, sentenceStarts)).toBe(0);
+      expect(findPreviousSentenceStart(100, sentenceStarts)).toBe(0);
+    });
+
+    it("should handle wordIndex at boundary between sentences", () => {
+      const sentenceStarts = [0, 5, 10];
+      // Word index 4 is last word of sentence 0, should return 0 (start of sentence 0)
+      expect(findPreviousSentenceStart(4, sentenceStarts)).toBe(0);
+      // Word index 5 is first word of sentence 1, should return 0 (previous sentence start)
+      expect(findPreviousSentenceStart(5, sentenceStarts)).toBe(0);
+      // Word index 6 is in sentence 1, should return 5 (start of sentence 1)
+      expect(findPreviousSentenceStart(6, sentenceStarts)).toBe(5);
     });
   });
 });

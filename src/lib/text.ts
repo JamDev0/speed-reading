@@ -148,3 +148,65 @@ export function findLineIndexForWord(
   // Word index is beyond the last line
   return lineMap.length - 1;
 }
+
+/**
+ * Find the previous sentence start index from a given word index
+ * Used for "jump back one sentence" functionality
+ * 
+ * Behavior:
+ * - If wordIndex is exactly at a sentence start, return the previous sentence start
+ * - Otherwise, return the start of the sentence containing wordIndex
+ * - If at the first sentence, return 0
+ * 
+ * @param wordIndex - Current word index
+ * @param sentenceStarts - Array of word indices where sentences start (sorted ascending)
+ * @returns Word index of sentence start to jump to (current sentence start, or previous if at boundary)
+ */
+export function findPreviousSentenceStart(
+  wordIndex: number,
+  sentenceStarts: number[]
+): number {
+  // Handle edge cases
+  if (sentenceStarts.length === 0) {
+    return 0;
+  }
+
+  if (wordIndex < 0) {
+    return 0;
+  }
+
+  // If wordIndex is before the first sentence start, return 0
+  if (wordIndex < sentenceStarts[0]) {
+    return 0;
+  }
+
+  // Find which sentence contains the current wordIndex
+  // sentenceStarts is sorted ascending, so we iterate to find the last sentence start <= wordIndex
+  let currentSentenceIndex = 0;
+  for (let i = 0; i < sentenceStarts.length; i++) {
+    if (wordIndex >= sentenceStarts[i]) {
+      currentSentenceIndex = i;
+    } else {
+      // We've passed the sentence containing wordIndex
+      break;
+    }
+  }
+
+  // Check if wordIndex is exactly at a sentence start
+  if (wordIndex === sentenceStarts[currentSentenceIndex]) {
+    // At sentence boundary: return previous sentence start (or 0 if at first sentence)
+    if (currentSentenceIndex === 0) {
+      return 0;
+    }
+    return sentenceStarts[currentSentenceIndex - 1];
+  }
+
+  // WordIndex is within a sentence: return the start of that sentence
+  // If we're in the first sentence (index 0), return 0
+  if (currentSentenceIndex === 0) {
+    return 0;
+  }
+
+  // Return the start of the current sentence
+  return sentenceStarts[currentSentenceIndex];
+}

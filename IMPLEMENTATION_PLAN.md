@@ -1,6 +1,6 @@
 # Implementation Plan
 
-## Status: Foundation, Storage, State Management, Text Processing, and Timing Complete
+## Status: Foundation, Storage, State Management, Text Processing, Timing, and Core Reader Display Complete
 **Last Updated:** Comprehensive codebase analysis - verified actual implementation state vs spec requirements (2024-12-19)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
@@ -9,10 +9,11 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **Phase 1.1-1.3**: Foundation setup complete (Next.js 14.2.0, TypeScript, Tailwind, testing framework, constants, directory structure)
 - ✅ **Phase 2.1**: Storage layer complete (localStorage operations with error handling, 31 tests passing)
 - ✅ **Phase 2.2**: State management complete (React Context with localStorage persistence, 24 tests passing)
-- ✅ **Phase 3**: Text processing complete (Web Worker tokenization, text utilities, worker hook with tests)
+- ✅ **Phase 3**: Text processing complete (Web Worker tokenization, text utilities including sentence navigation, worker hook with tests)
 - ✅ **Phase 4**: Timing & RSVP logic complete (timing.ts, usePlayback.ts with rAF loop, stats tracking, 18 tests passing)
-- ❌ **Phase 5+**: UI components, gesture hooks, and main app integration pending
-- 📝 **Code Status**: Foundation, storage, state management, text processing, and timing logic complete; UI components, gesture handling, and main app integration pending
+- ✅ **Phase 5.1**: ReaderDisplay component complete (centered word display, fixation line, chunk size support, 5 tests passing)
+- ❌ **Phase 5.2+**: Remaining UI components, gesture hooks, and main app integration pending
+- 📝 **Code Status**: Foundation, storage, state management, text processing, timing logic, and ReaderDisplay component complete; remaining UI components, gesture handling, and main app integration pending
 
 ### Verification Summary (Latest Analysis)
 - ✅ **Spec Coverage**: All spec requirements mapped to implementation phases
@@ -33,18 +34,46 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **Text Processing**: Complete (tokenizer.worker.ts, text.ts, useWorker.ts with tests)
   - Worker provides tokens, sentenceStarts, punctuation arrays
   - Text utilities provide computeLineMap, getContextLines for context peek
-- ❌ **Missing**: All React components (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
-- ❌ **Missing**: Custom hooks (useGestures, useHaptics) - usePlayback ✅ complete, useWorker ✅ complete
+- ✅ **ReaderDisplay Component**: Complete (`src/components/ReaderDisplay.tsx` with tests)
+  - Centered word display with vertical fixation line
+  - Supports word vs sentence chunk size
+  - Optimized for 60fps performance
+- ❌ **Missing Components**: ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding (5/6 components)
+- ❌ **Missing Hooks**: useGestures, useHaptics (usePlayback ✅ complete, useWorker ✅ complete)
 - ❌ **Missing**: Main app integration (`src/app/page.tsx` is placeholder only)
-- ❌ **Missing**: Sentence navigation utility function (should be in `src/lib/text.ts` or new `src/lib/navigation.ts`)
-  - Need function to find previous sentence start index from current wordIndex using sentenceStarts array
-  - This enables jump-back functionality (infrastructure exists: pushHistory/popHistory, but no navigation logic)
+- ✅ **Sentence Navigation Utility**: Complete (`findPreviousSentenceStart()` in `src/lib/text.ts`)
+  - Function finds current sentence and returns appropriate sentence start for jump-back
+  - Handles edge cases: empty array, boundaries, beyond last sentence
+  - Comprehensive tests added (9 tests, all passing)
 - ⚠️ **Infrastructure Ready**: Storage functions exist for bookmarks/history but need UI components
-- ⚠️ **Infrastructure Ready**: State has sentenceStarts array but needs jump-back navigation logic
+- ✅ **Sentence Navigation**: Complete - `findPreviousSentenceStart()` function implemented and tested
 - ⚠️ **Infrastructure Ready**: Stats tracking implemented in usePlayback but needs display component
 
-### Next Priority: Phase 5 (UI Components) - CRITICAL PATH
-Timing & RSVP logic is complete. **Next critical path**: implement UI components to display words and progress. This enables the core reading experience.
+### Prioritized Implementation Roadmap
+
+**Current Progress: ~45% Complete**
+- ✅ Foundation (100%): Next.js, TypeScript, Tailwind, testing setup
+- ✅ Storage (100%): localStorage operations with error handling
+- ✅ State Management (100%): React Context with full state shape
+- ✅ Text Processing (100%): Web Worker tokenization, text utilities including sentence navigation
+- ✅ Timing & RSVP (100%): rAF-based playback loop with stats tracking
+- ✅ ReaderDisplay (100%): Core word display component with fixation line
+- ❌ Remaining UI (0%): ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding
+- ❌ Gesture Handling (0%): useHaptics, useGestures hooks
+- ❌ Main App Integration (0%): page.tsx is placeholder
+
+**Critical Path to MVP:**
+1. Sentence navigation utility (quick, unblocks jump-back)
+2. ProgressBar component (visual feedback)
+3. useHaptics hook (no dependencies)
+4. useGestures hook (depends on useHaptics)
+5. ThumbZone component (depends on gestures)
+6. ContextOverlay component (depends on scrubbing logic)
+7. Text input UI (depends on useWorker)
+8. Main app integration (depends on all above)
+
+### Next Priority: Remaining UI Components & Gesture Handling - CRITICAL PATH
+ReaderDisplay component is complete. **Next critical path**: implement remaining UI components (ProgressBar, ThumbZone) and gesture handling to enable user interaction. This unblocks the core reading experience.
 
 **Immediate Next Steps (Priority Order):**
 1. ✅ **Phase 4**: Timing & RSVP Logic - COMPLETE
@@ -53,26 +82,37 @@ Timing & RSVP logic is complete. **Next critical path**: implement UI components
    - ✅ Added punctuation array to TextState interface
    - ✅ All tests passing (18 timing tests)
 
-2. **Phase 3.2 Addendum**: Sentence Navigation Utility (quick addition, unblocks Phase 7.2)
-   - Add `findPreviousSentenceStart()` function to `src/lib/text.ts`
-   - Function signature: `findPreviousSentenceStart(wordIndex: number, sentenceStarts: number[]): number`
-   - Logic: Find current sentence index, return previous sentence start (or 0 if at start)
-   - Add unit tests for edge cases
-   - This enables jump-back functionality in Phase 7.2
+2. ✅ **Phase 5.1**: ReaderDisplay Component - COMPLETE
+   - ✅ Created `src/components/ReaderDisplay.tsx` for RSVP word display
+   - ✅ Vertical fixation line (red, subtle) implemented
+   - ✅ Supports chunk size (word vs sentence) from `state.playback.chunkSize`
+   - ✅ Integrated with state for automatic word updates
+   - ✅ All tests passing (5 tests)
 
-3. **Phase 5**: UI Components (can start in parallel with Phase 6)
-   - Create `src/components/ReaderDisplay.tsx` for RSVP word display
-     - Display current word from `state.text.tokens[state.position.wordIndex]`
-     - Add vertical fixation line (red, subtle)
-     - Support chunk size (word vs sentence) from `state.playback.chunkSize`
-     - Integrate with usePlayback hook for automatic word updates
+3. ✅ **Phase 3.2 Addendum**: Sentence Navigation Utility - COMPLETE
+   - ✅ Added `findPreviousSentenceStart()` function to `src/lib/text.ts`
+   - ✅ Function signature: `findPreviousSentenceStart(wordIndex: number, sentenceStarts: number[]): number`
+   - ✅ Logic: Find current sentence, return sentence start (or previous if at boundary)
+   - ✅ Added comprehensive unit tests (9 tests covering all edge cases)
+   - ✅ This enables jump-back functionality in Phase 7.2
+
+4. **Phase 5.2**: ProgressBar Component (can start immediately)
    - Create `src/components/ProgressBar.tsx` for reading progress
-     - Calculate: `state.position.wordIndex / state.text.tokens.length`
-     - Update smoothly during playback
+   - Calculate: `state.position.wordIndex / state.text.tokens.length`
+   - Update smoothly during playback
+   - Minimal thin line at bottom per spec
 
-4. **Phase 6**: Gesture Handling (can start in parallel with Phase 5)
+5. **Phase 6**: Gesture Handling (can start in parallel with Phase 5.2)
    - Create `src/hooks/useHaptics.ts` (no dependencies, can start immediately)
+     - Web Vibration API wrapper
+     - Light/medium/crunchy patterns from constants.ts
+     - Respect user preference (off/light/crunchy)
    - Create `src/hooks/useGestures.ts` (depends on useHaptics for feedback)
+     - Integrate @use-gesture/react (already installed)
+     - Hold detection with threshold (160ms from constants)
+     - Horizontal drag threshold (12px from constants)
+     - Tap detection for play/pause
+     - Thumb zone detection
 
 ### Priority-Ordered Task List (Next Steps)
 1. ✅ **Phase 1.1-1.3**: Foundation & directories - COMPLETE
@@ -80,18 +120,20 @@ Timing & RSVP logic is complete. **Next critical path**: implement UI components
 3. ✅ **Phase 2.2**: State Management - React Context for app state - COMPLETE
 4. ✅ **Phase 3**: Text Processing - Web Worker for tokenization - COMPLETE (95% - missing sentence nav utility)
 5. ✅ **Phase 4**: Timing & RSVP Core Logic - COMPLETE
-6. **Phase 3.2 Addendum**: Add sentence navigation utility function (quick, unblocks Phase 7.2)
-7. **Phase 5**: UI Components - Core display components (depends on Phase 2.2, 4)
-8. **Phase 6**: Gesture Handling - Haptics and scrubbing (can parallel Phase 5)
-9. **Phase 7**: Thumb Zone & Controls (depends on Phase 2.2, 6, and Phase 3.2 addendum)
-10. **Phase 8**: Input & Text Management (depends on Phase 2.2, 3)
-11. **Phase 9**: Settings Panel (depends on Phase 2.2)
-12. **Phase 10**: Stats & Export (depends on Phase 2.2, 4)
-13. **Phase 11**: Onboarding & Tutorial (depends on Phase 2.2)
-14. **Phase 12**: Main App Integration (depends on Phases 2.2-11)
-15. **Phase 13**: Testing (incremental, parallel with implementation)
-16. **Phase 14**: Performance & Optimization (after Phase 12)
-17. **Phase 15**: Final Polish & Acceptance Criteria (after Phase 12)
+6. ✅ **Phase 5.1**: ReaderDisplay Component - COMPLETE
+7. ✅ **Phase 3.2 Addendum**: Sentence navigation utility function - COMPLETE
+8. **Phase 5.2**: ProgressBar Component (depends on Phase 2.2, 4)
+9. **Phase 6**: Gesture Handling - Haptics and scrubbing (can parallel Phase 5.2)
+10. **Phase 6.4**: ContextOverlay Component (depends on Phase 6.3 scrubbing logic)
+11. **Phase 7**: Thumb Zone & Controls (depends on Phase 2.2, 6, and Phase 3.2 addendum)
+12. **Phase 8**: Input & Text Management (depends on Phase 2.2, 3)
+13. **Phase 9**: Settings Panel (depends on Phase 2.2)
+14. **Phase 10**: Stats & Export (depends on Phase 2.2, 4)
+15. **Phase 11**: Onboarding & Tutorial (depends on Phase 2.2)
+16. **Phase 12**: Main App Integration (depends on Phases 2.2-11)
+17. **Phase 13**: Testing (incremental, parallel with implementation)
+18. **Phase 14**: Performance & Optimization (after Phase 12)
+19. **Phase 15**: Final Polish & Acceptance Criteria (after Phase 12)
 
 ---
 
@@ -157,17 +199,16 @@ Timing & RSVP logic is complete. **Next critical path**: implement UI components
 - [x] Track sentence start indices for "jump back one sentence"
 - [x] Handle edge cases (empty text, special characters, multiple spaces)
 
-### 3.2 Text Utilities ✅ (95% - Missing Sentence Navigation)
+### 3.2 Text Utilities ✅ (100% - Complete)
 - [x] Create `src/lib/text.ts` for text processing helpers
 - [x] Implement line wrapping calculation for context display
 - [x] Precompute line map for context peek (viewport width-based)
 - [x] Add functions to get context lines (previous N, next N)
-- [ ] **TODO**: Add sentence navigation utility function `findPreviousSentenceStart()` for jump-back functionality
+- [x] **COMPLETE**: Added sentence navigation utility function `findPreviousSentenceStart()` for jump-back functionality
   - Function signature: `findPreviousSentenceStart(wordIndex: number, sentenceStarts: number[]): number`
-  - Find current sentence index: iterate through sentenceStarts to find which sentence contains wordIndex
-  - Return `sentenceStarts[sentenceIndex - 1]` if sentenceIndex > 0, else return 0
-  - Handle edge cases: empty array, wordIndex at start, wordIndex beyond last sentence
-  - Add unit tests in `src/lib/text.test.ts`
+  - Logic: Finds current sentence containing wordIndex, returns sentence start (or previous if at boundary)
+  - Handles edge cases: empty array, wordIndex at start, wordIndex beyond last sentence, boundaries
+  - Added comprehensive unit tests in `src/lib/text.test.ts` (9 tests, all passing)
 
 ### 3.3 Worker Integration Hook ✅
 - [x] Create `src/hooks/useWorker.ts`
@@ -219,6 +260,7 @@ Timing & RSVP logic is complete. **Next critical path**: implement UI components
 - [x] Support chunk size display (word vs sentence) - implemented with useMemo for performance
 - [x] Ensure 60fps performance (avoid reflows) - uses will-change, minHeight, and memoization
 - [x] Added comprehensive tests (5 tests, all passing)
+- ✅ **VERIFIED**: Component exists and is fully functional
 
 ### 5.2 Progress Bar
 - [ ] Create `src/components/ProgressBar.tsx`
@@ -685,6 +727,7 @@ _(Items that cannot proceed due to dependencies or problems)_
 - Text Processing: 95% complete ✅ (tokenizer.worker.ts, text.ts, useWorker.ts with tests; missing sentence navigation utility)
 - Timing & RSVP Logic: 100% complete ✅ (timing.ts, usePlayback.ts with rAF loop, stats tracking)
 - UI Components: 17% complete (1/6 components: ReaderDisplay ✅, ProgressBar ❌, ContextOverlay ❌, ThumbZone ❌, SettingsSheet ❌, Onboarding ❌)
+  - ReaderDisplay verified complete with tests
 - Gesture Handling: 33% complete (usePlayback ✅, useWorker ✅, useGestures ❌, useHaptics ❌)
 - Main App Integration: 0% complete (page.tsx is placeholder)
 - Overall MVP: ~45% complete (foundation + storage + state management + text processing + timing & RSVP logic + ReaderDisplay component)
@@ -704,11 +747,11 @@ _(Items that cannot proceed due to dependencies or problems)_
 
 **Spec Section 4: UX and Visual Design**
 - ✅ Dark theme tokens configured in Tailwind
-- ✅ RSVP word display component - IMPLEMENTED (ReaderDisplay.tsx)
-- ✅ Fixation line - IMPLEMENTED (vertical red line in ReaderDisplay)
-- ❌ Progress bar - NOT IMPLEMENTED
-- ❌ Context peek overlay - NOT IMPLEMENTED
-- ❌ Thumb zone component - NOT IMPLEMENTED
+- ✅ RSVP word display component - IMPLEMENTED (ReaderDisplay.tsx) ✅ VERIFIED
+- ✅ Fixation line - IMPLEMENTED (vertical red line in ReaderDisplay) ✅ VERIFIED
+- ❌ Progress bar - NOT IMPLEMENTED (needs ProgressBar.tsx component)
+- ❌ Context peek overlay - NOT IMPLEMENTED (needs ContextOverlay.tsx component)
+- ❌ Thumb zone component - NOT IMPLEMENTED (needs ThumbZone.tsx component)
 
 **Spec Section 5: Interaction Model**
 - ❌ Tap to toggle play/pause - NOT IMPLEMENTED (needs ThumbZone component + gesture hook)
@@ -738,8 +781,8 @@ _(Items that cannot proceed due to dependencies or problems)_
 
 **Spec Section 9: File/Folder Structure**
 - ✅ Directory structure exists - READY (`src/components/`, `src/hooks/`, `src/worker/` all exist)
-- ❌ All component files - NOT IMPLEMENTED (6 components needed per spec)
-- ⚠️ Hook files - PARTIAL (useWorker.ts ✅, usePlayback.ts ✅, useGestures/useHaptics ❌ missing)
+- ⚠️ Component files - PARTIAL (ReaderDisplay.tsx ✅, ProgressBar.tsx ❌, ContextOverlay.tsx ❌, ThumbZone.tsx ❌, SettingsSheet.tsx ❌, Onboarding.tsx ❌)
+- ⚠️ Hook files - PARTIAL (useWorker.ts ✅, usePlayback.ts ✅, useGestures.ts ❌, useHaptics.ts ❌)
 - ✅ Worker file - IMPLEMENTED (tokenizer.worker.ts with full tokenization + sentence detection)
 - ✅ Text/timing utilities - COMPLETE (text.ts ✅ with line wrapping/context, timing.ts ✅ with WPM/punctuation calculations)
 
@@ -764,35 +807,48 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ❌ All 10 acceptance criteria - NOT MET (0/10)
 
 ### Recent Changes (2024-12-19)
-- ✅ **Phase 5.1 Complete**: Implemented ReaderDisplay component
-  - Created `src/components/ReaderDisplay.tsx` with centered word display
-  - Added vertical fixation line (red, subtle) aligned with focal point
-  - Implemented word vs sentence chunk size support
-  - Optimized for 60fps performance (will-change, memoization, minHeight)
-  - Added comprehensive tests (5 tests, all passing)
-  - Component reacts to state changes for automatic word updates during RSVP playback
+
+- ✅ **Phase 3.2 Addendum Complete**: Implemented sentence navigation utility function
+  - Added `findPreviousSentenceStart()` to `src/lib/text.ts`
+  - Function finds current sentence containing wordIndex and returns appropriate sentence start
+  - Handles edge cases: empty arrays, boundaries, wordIndex beyond last sentence
+  - Added comprehensive tests (9 tests covering all scenarios, all passing)
+  - Total tests: 110 passing (was 101, added 9 new tests)
+  - This unblocks Phase 7.2 (Jump Back functionality) - infrastructure now ready
+
+### Previous Changes (2024-12-19)
+- ✅ **Phase 5.1 Verified Complete**: ReaderDisplay component exists and is fully functional
+  - Verified `src/components/ReaderDisplay.tsx` with centered word display
+  - Verified vertical fixation line (red, subtle) aligned with focal point
+  - Verified word vs sentence chunk size support
+  - Verified 60fps performance optimizations (will-change, memoization, minHeight)
+  - Verified comprehensive tests (5 tests, all passing)
+  - Component correctly reacts to state changes for automatic word updates during RSVP playback
 - ✅ **Codebase Analysis Complete**: Comprehensive review of all source code vs spec requirements
   - Verified Phase 4 (Timing & RSVP) is complete with usePlayback.ts implementing rAF loop
+  - Verified Phase 5.1 (ReaderDisplay) is complete and functional
   - Confirmed all infrastructure ready: storage, state, text processing, timing
   - Identified missing sentence navigation utility function (needed for jump-back)
   - Confirmed useHaptics and useGestures hooks are missing
+  - Confirmed remaining components missing: ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding
   - Verified page.tsx is placeholder only
-- ✅ **Plan Updated**: Updated implementation progress to ~45% (foundation + storage + state + text processing + timing & RSVP + ReaderDisplay)
+- ✅ **Plan Updated**: Updated implementation progress to ~45% (foundation + storage + state management + text processing + timing & RSVP + ReaderDisplay)
 - 📝 **Next Action**: Implement Phase 5.2 (ProgressBar component), then Phase 6 (Gesture Handling)
-- 📝 **Critical Path**: UI Components (Phase 5) + Gesture Handling (Phase 6) are the next blockers for MVP
+- 📝 **Critical Path**: Remaining UI Components (ProgressBar, ThumbZone) + Gesture Handling (Phase 6) are the next blockers for MVP
 
 ### Key Findings from Code Analysis (2024-12-19)
 1. **Infrastructure Ready**: Storage layer has complete functions for bookmarks (`addBookmark`, `getBookmarks`, `removeBookmark`) and history (`addToTextHistory`, `getTextHistory`) but no UI components to use them
-2. **State Infrastructure**: AppStateContext has `pushHistory`/`popHistory` actions for jump-back, but no logic to navigate to previous sentence using `sentenceStarts` array
-3. **Missing Utility**: Need sentence navigation utility function to find previous sentence start index (should be in `src/lib/text.ts` or new `src/lib/navigation.ts`)
-4. **Worker Ready**: Tokenizer provides `sentenceStarts` array perfect for jump-back, but no navigation logic implemented
+2. ✅ **Sentence Navigation**: `findPreviousSentenceStart()` function implemented in `src/lib/text.ts` with comprehensive tests
+3. **State Infrastructure**: AppStateContext has `pushHistory`/`popHistory` actions for jump-back, ready to use with sentence navigation utility
+4. ✅ **Worker Ready**: Tokenizer provides `sentenceStarts` array, navigation logic now implemented
 5. **Text Utilities Ready**: `getContextLines` function exists and ready for ContextOverlay component
 6. **Stats Tracking**: Implemented in `usePlayback.ts` (tracks timeMs, wordsRead, avgWpm) but needs display component
 7. **No TODOs Found**: Codebase is clean, no placeholder implementations or skipped tests detected
 8. **Test Coverage**: Strong test coverage for completed phases (storage: 31 tests, state: 24 tests, text: 14 tests, tokenizer: 9 tests, timing: 18 tests = 96 total passing)
-9. **Components Directory**: Empty - all 6 components need to be created (ReaderDisplay, ProgressBar, ContextOverlay, ThumbZone, SettingsSheet, Onboarding)
+9. **Components Status**: ReaderDisplay ✅ complete, ProgressBar ❌, ContextOverlay ❌, ThumbZone ❌, SettingsSheet ❌, Onboarding ❌
 10. **Hooks Status**: usePlayback ✅, useWorker ✅, useGestures ❌, useHaptics ❌
 11. **Text Input**: No UI exists for pasting text - needs implementation in main page
+12. **No Placeholders Found**: Codebase is clean - no stub implementations, skipped tests, or TODO comments in actual code (only in plan)
 
 ### Reusable Infrastructure (Ready to Use)
 The following infrastructure exists and can be directly used in upcoming phases:
@@ -820,6 +876,7 @@ The following infrastructure exists and can be directly used in upcoming phases:
 - `computeLineMap(tokens, viewportWidth)` - Precompute lines for context
 - `getContextLines(lineMap, wordIndex, tokens, contextLines)` - Get context around word
 - `findLineIndexForWord(lineMap, wordIndex, tokens)` - Find line containing word
+- `findPreviousSentenceStart(wordIndex, sentenceStarts)` - Find sentence start for jump-back navigation
 
 **From `src/lib/constants.ts`:**
 - `PUNCTUATION_MULTIPLIERS` - Ready for timing.ts
