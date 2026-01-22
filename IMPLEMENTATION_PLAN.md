@@ -1,0 +1,422 @@
+# Implementation Plan
+
+## Status: Implementation In Progress
+**Last Updated:** Phase 1.1-1.2 completed - Project foundation setup
+
+This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
+
+---
+
+## Phase 1: Project Foundation & Setup
+
+### 1.1 Project Initialization (HIGHEST PRIORITY)
+- [x] Initialize Next.js project with App Router
+- [x] Configure TypeScript
+- [x] Set up Tailwind CSS with dark theme tokens
+- [x] Configure build tools (ESLint configured)
+- [x] Set up testing framework (Vitest + Testing Library + Playwright)
+- [x] Create basic folder structure per spec (src/app, src/components, src/hooks, src/worker, src/lib)
+- [x] Set up package.json with dependencies (@use-gesture/react, framer-motion, etc.)
+
+### 1.2 Core Constants & Configuration
+- [x] Create `src/lib/constants.ts` with default values (WPM range, thumb zone %, context lines, etc.)
+- [x] Define design tokens in `tailwind.config.ts` (colors, spacing, typography for dark theme)
+- [x] Create `src/styles/globals.css` with base styles
+
+---
+
+## Phase 2: Core State Management & Storage
+
+### 2.1 Storage Layer
+- [ ] Implement `src/lib/storage.ts` for localStorage operations
+  - [ ] Preferences read/write (haptics, thumb zone, context lines, etc.)
+  - [ ] Stats read/write (time, words read, avg WPM)
+  - [ ] Text history management
+  - [ ] Bookmarks storage
+  - [ ] Reading position auto-save per text
+- [ ] Add error handling and fallbacks for localStorage
+
+### 2.2 State Management
+- [ ] Create React Context for app state (playback, position, text, prefs, stats)
+- [ ] Implement state shape per spec:
+  - [ ] `playback`: status, wpm, chunkSize, punctuationPauseEnabled
+  - [ ] `position`: wordIndex, sentenceIndex, history stack
+  - [ ] `text`: raw, tokens, sentenceStarts, lineMap
+  - [ ] `prefs`: haptics, thumbZonePct, contextLines, scrubSensitivity
+  - [ ] `stats`: timeMs, wordsRead, avgWpm
+- [ ] Implement state persistence to localStorage
+- [ ] Add state initialization from localStorage on mount
+
+---
+
+## Phase 3: Text Processing (Web Worker)
+
+### 3.1 Text Tokenization Worker
+- [ ] Create `src/worker/tokenizer.worker.ts`
+- [ ] Implement word tokenization (split text into word tokens)
+- [ ] Implement sentence boundary detection
+- [ ] Preserve punctuation (attach to tokens or separate array)
+- [ ] Track sentence start indices for "jump back one sentence"
+- [ ] Handle edge cases (empty text, special characters, multiple spaces)
+
+### 3.2 Text Utilities
+- [ ] Create `src/lib/text.ts` for text processing helpers
+- [ ] Implement line wrapping calculation for context display
+- [ ] Precompute line map for context peek (viewport width-based)
+- [ ] Add functions to get context lines (previous N, next N)
+
+### 3.3 Worker Integration Hook
+- [ ] Create `src/hooks/useWorker.ts`
+- [ ] Implement Web Worker initialization and communication
+- [ ] Handle worker messages (tokenization results)
+- [ ] Add error handling for worker failures
+- [ ] Clean up worker on unmount
+
+---
+
+## Phase 4: Timing & RSVP Core Logic
+
+### 4.1 Timing Calculations
+- [ ] Create `src/lib/timing.ts`
+- [ ] Implement base WPM interval calculation (60000 / WPM ms per word)
+- [ ] Implement punctuation pause multipliers:
+  - [ ] Comma: +30-50% word time
+  - [ ] Period/Question/Exclamation: +60-90% word time
+  - [ ] Newline/Paragraph: +80-120% word time (optional)
+- [ ] Create function to calculate interval for current word based on punctuation
+- [ ] Add toggle support for punctuation pause (respects setting)
+
+### 4.2 RSVP Playback Hook
+- [ ] Create `src/hooks/usePlayback.ts`
+- [ ] Implement rAF-based RSVP loop (not setInterval)
+- [ ] Handle play/pause state
+- [ ] Track current word index
+- [ ] Calculate and apply word timing with punctuation pauses
+- [ ] Update position state on word advance
+- [ ] Handle end of text (pause automatically)
+- [ ] Track reading stats (time, words read, calculate avg WPM)
+
+---
+
+## Phase 5: UI Components - Core Display
+
+### 5.1 Main Reader Display
+- [ ] Create `src/components/ReaderDisplay.tsx`
+- [ ] Implement centered word display (large, high-contrast)
+- [ ] Add vertical fixation line (subtle highlight, aligned with focal point)
+- [ ] Match dark theme aesthetic (black background, subtle grid feel)
+- [ ] Handle word updates during RSVP playback
+- [ ] Support chunk size display (word vs sentence)
+- [ ] Ensure 60fps performance (avoid reflows)
+
+### 5.2 Progress Bar
+- [ ] Create `src/components/ProgressBar.tsx`
+- [ ] Implement minimal thin progress line at bottom
+- [ ] Calculate progress based on wordIndex / total tokens
+- [ ] Update smoothly during playback
+
+### 5.3 App Layout
+- [ ] Create `src/app/layout.tsx` (app shell)
+- [ ] Set up dark theme base styles
+- [ ] Configure viewport meta for mobile-first
+- [ ] Add basic structure (top reading area ~65%, bottom thumb zone ~35%)
+
+---
+
+## Phase 6: Gesture Handling & Scrubbing
+
+### 6.1 Haptics Hook
+- [ ] Create `src/hooks/useHaptics.ts`
+- [ ] Implement Web Vibration API wrapper
+- [ ] Add haptic patterns:
+  - [ ] Light: 10-20ms
+  - [ ] Medium: 30-40ms
+  - [ ] Crunchy: short double pulse [12, 8, 12]
+- [ ] Respect user preference (off/light/crunchy)
+- [ ] Add haptic feedback functions for different actions
+
+### 6.2 Gesture Detection Hook
+- [ ] Create `src/hooks/useGestures.ts`
+- [ ] Integrate @use-gesture or Hammer.js
+- [ ] Implement hold detection with threshold (140-180ms)
+- [ ] Detect horizontal drag threshold (12px) for scrub activation
+- [ ] Track pointer/touch position
+- [ ] Determine if interaction is in thumb zone
+- [ ] Handle tap detection (single tap for play/pause)
+
+### 6.3 Scrubbing Logic
+- [ ] Implement scrub mode state management
+- [ ] Enter scrub mode after hold threshold
+- [ ] Calculate word-by-word movement based on drag distance
+- [ ] Apply WPM and chunk size to movement rate
+- [ ] Update word index during scrub
+- [ ] Exit scrub mode on release
+- [ ] Provide visual feedback on scrub entry/exit
+- [ ] Trigger haptics on scrub state changes
+
+### 6.4 Context Peek Overlay
+- [ ] Create `src/components/ContextOverlay.tsx`
+- [ ] Show only during scrubbing state
+- [ ] Display last 5 and next 5 lines (configurable 3-10)
+- [ ] Semi-transparent overlay with high-contrast text
+- [ ] Update context lines based on current word index
+- [ ] Hide on scrub release
+- [ ] Use precomputed line map from text processing
+
+---
+
+## Phase 7: Thumb Zone & Controls
+
+### 7.1 Thumb Zone Component
+- [ ] Create `src/components/ThumbZone.tsx`
+- [ ] Implement bottom control band (default 35%, adjustable 25-45%)
+- [ ] Define tap zones for play/pause
+- [ ] Add "Jump back one sentence" button (subtle)
+- [ ] Make controls implicit (tap zones, subtle icons)
+- [ ] Ensure large tap targets for accessibility
+- [ ] Handle tap to toggle play/pause
+- [ ] Handle tap to exit scrub (if scrubbing)
+
+### 7.2 Jump Back Functionality
+- [ ] Implement sentence boundary navigation
+- [ ] Use sentenceStarts array to find previous sentence
+- [ ] Update wordIndex to previous sentence start
+- [ ] Update position history stack
+- [ ] Provide haptic feedback
+- [ ] Add subtle visual confirmation
+
+---
+
+## Phase 8: Input & Text Management
+
+### 8.1 Text Input
+- [ ] Create text input/paste interface in main page
+- [ ] Handle paste text input
+- [ ] Trigger tokenization worker on text input
+- [ ] Store raw text in state
+- [ ] Update text history list (localStorage)
+- [ ] Auto-save reading position per text
+
+### 8.2 Text History
+- [ ] Create history list UI component
+- [ ] Display list of past texts
+- [ ] Allow selection of previous text
+- [ ] Restore reading position when selecting from history
+- [ ] Add delete/clear history option
+
+### 8.3 Bookmarks
+- [ ] Implement bookmark creation (save current position)
+- [ ] Store bookmarks in localStorage
+- [ ] Create bookmarks list UI
+- [ ] Allow navigation to bookmarked positions
+- [ ] Add delete bookmark functionality
+
+---
+
+## Phase 9: Settings Panel
+
+### 9.1 Settings Component
+- [ ] Create `src/components/SettingsSheet.tsx`
+- [ ] Implement settings panel UI (minimal, dark theme)
+- [ ] Add WPM slider (primary control, main setting)
+- [ ] Add haptics selector (Off / Light / Crunchy)
+- [ ] Add thumb zone size slider (25-45%, default 35%)
+- [ ] Add context line count slider (3-10, default 5)
+- [ ] Add punctuation pause toggle (on/off)
+- [ ] Add chunk size selector (word/sentence)
+- [ ] Add optional scrub sensitivity setting (low/medium/high)
+- [ ] Persist all settings to localStorage
+- [ ] Update app state when settings change
+
+---
+
+## Phase 10: Stats & Export
+
+### 10.1 Stats Tracking
+- [ ] Track reading time (milliseconds)
+- [ ] Track words read count
+- [ ] Calculate average WPM (words read / time * 60000)
+- [ ] Update stats during playback
+- [ ] Persist stats to localStorage
+- [ ] Create stats display component
+
+### 10.2 Export Functionality
+- [ ] Implement JSON export of stats
+- [ ] Implement clipboard export
+- [ ] Add export button in settings or stats view
+- [ ] Format stats data appropriately
+
+---
+
+## Phase 11: Onboarding & Tutorial
+
+### 11.1 Onboarding Flow
+- [ ] Create `src/components/Onboarding.tsx`
+- [ ] Implement 3-card tutorial:
+  - [ ] Card 1: Gestures explanation
+  - [ ] Card 2: WPM control explanation
+  - [ ] Card 3: Comprehension tips
+- [ ] Add 30-60s calibration flow (skippable)
+- [ ] Show subtle tips on subvocalization reduction
+- [ ] Store onboarding completion status
+- [ ] Show onboarding only on first visit
+
+---
+
+## Phase 12: Main App Integration
+
+### 12.1 Main Page
+- [ ] Create `src/app/page.tsx` (main reader)
+- [ ] Integrate all components (ReaderDisplay, ThumbZone, ContextOverlay, etc.)
+- [ ] Wire up state context
+- [ ] Connect gesture handlers
+- [ ] Integrate playback hook
+- [ ] Handle text input/paste
+- [ ] Show onboarding if needed
+- [ ] Ensure responsive mobile-first layout
+
+### 12.2 Integration & Polish
+- [ ] Ensure all components work together
+- [ ] Test gesture interactions end-to-end
+- [ ] Verify haptics fire correctly
+- [ ] Check performance (60fps target)
+- [ ] Verify localStorage persistence
+- [ ] Test edge cases (empty text, very long text, etc.)
+
+---
+
+## Phase 13: Testing
+
+### 13.1 Unit Tests
+- [ ] Test word timing calculation (punctuation, base WPM)
+- [ ] Test tokenization: sentence boundaries, punctuation handling
+- [ ] Test storage read/write functions
+- [ ] Test text processing utilities
+
+### 13.2 Component Tests
+- [ ] Test Reader renders correct word based on index
+- [ ] Test scrub overlay appears only in scrubbing state
+- [ ] Test settings toggles update state
+- [ ] Test gesture detection
+
+### 13.3 E2E Tests (Playwright)
+- [ ] Test: Paste text -> start reading -> pause -> scrub -> resume
+- [ ] Test: Change WPM and verify speed change
+- [ ] Test: Jump back one sentence
+- [ ] Test: Export stats to JSON/clipboard
+- [ ] Test: Settings persistence
+- [ ] Test: Onboarding flow
+
+---
+
+## Phase 14: Performance & Optimization
+
+### 14.1 Performance Optimization
+- [ ] Ensure 60fps on mid-tier mobile devices
+- [ ] Optimize RSVP loop (rAF-based)
+- [ ] Avoid DOM reflows during word updates
+- [ ] Optimize bundle size (target < 100kb gz)
+- [ ] Lazy load non-critical components
+- [ ] Optimize worker message passing
+
+### 14.2 Accessibility
+- [ ] Ensure large tap targets
+- [ ] Verify high contrast text
+- [ ] Test haptics optional (off mode)
+- [ ] Avoid rapid flashing beyond RSVP words
+
+---
+
+## Phase 15: Final Polish & Acceptance Criteria
+
+### 15.1 Acceptance Criteria Verification
+- [ ] User can paste text and begin RSVP playback
+- [ ] Tap toggles play/pause
+- [ ] Press-and-hold enters scrub mode and allows word-by-word navigation
+- [ ] Scrub shows context lines (±5) and hides on release
+- [ ] WPM slider controls speed
+- [ ] Punctuation pause toggle works
+- [ ] Haptics are configurable and fire only on state changes
+- [ ] Progress bar shows reading progress
+- [ ] Stats, bookmarks, and history are stored locally
+- [ ] UI matches dark, centered aesthetic
+
+### 15.2 Documentation
+- [ ] Update AGENTS.md with build/run commands
+- [ ] Document any deviations from spec
+- [ ] Document known limitations
+- [ ] Add inline code comments where complex logic exists
+
+---
+
+## Notes & Considerations
+
+### Dependencies Between Tasks
+- Phase 1 (Foundation) must be completed first
+- Phase 2 (State/Storage) needed before most other phases
+- Phase 3 (Text Processing) needed before Phase 4 (RSVP)
+- Phase 4 (RSVP) needed before Phase 5 (UI Display)
+- Phase 6 (Gestures) can be developed in parallel with Phase 5
+- Phase 7-11 can be developed after core functionality is working
+- Phase 13 (Testing) should be done incrementally, not all at the end
+
+### Technical Decisions Needed
+- Choose between @use-gesture vs Hammer.js (spec suggests @use-gesture)
+- Choose animation library (motion.dev or equivalent)
+- Decide on exact haptic patterns and timing
+- Determine optimal chunk size for performance
+- Decide on context line rendering approach (virtual scrolling?)
+
+### Potential Issues to Watch For
+- Web Worker compatibility on older mobile browsers
+- Vibration API support and fallbacks
+- Performance on low-end mobile devices
+- Touch event handling differences across devices
+- localStorage size limits for large text histories
+
+---
+
+## Completed Items
+
+### Phase 1.1: Project Initialization ✅
+- Next.js project initialized with App Router
+- TypeScript configured with strict mode
+- Tailwind CSS configured with dark theme tokens (black background, red fixation line)
+- ESLint configured for Next.js
+- Testing framework setup:
+  - Vitest with jsdom environment
+  - @testing-library/react and jest-dom
+  - Playwright for E2E tests
+- Folder structure created: src/app, src/components, src/hooks, src/worker, src/lib, e2e
+- package.json created with all required dependencies:
+  - Next.js 14.2.0
+  - React 18.3.0
+  - @use-gesture/react 10.3.1
+  - framer-motion 11.0.0
+  - Testing libraries (Vitest, Playwright, Testing Library)
+
+### Phase 1.2: Core Constants & Configuration ✅
+- `src/lib/constants.ts` created with:
+  - WPM defaults (300 WPM, range 100-1000)
+  - Thumb zone settings (default 35%, range 25-45%)
+  - Context lines (default 5, range 3-10)
+  - Gesture thresholds (hold: 160ms, drag: 12px)
+  - Punctuation multipliers
+  - Haptic patterns
+  - Storage keys
+  - Type definitions for all options
+- `tailwind.config.ts` configured with:
+  - Dark theme colors (black background, white foreground, red fixation)
+  - RSVP word font sizes (4rem desktop, 3rem mobile)
+  - Thumb zone spacing utilities
+- `src/styles/globals.css` created with:
+  - Tailwind directives
+  - User selection disabled (for RSVP reading)
+  - Overscroll behavior for mobile
+  - Tap highlight prevention
+  - RSVP word transition utilities
+
+---
+
+## Blocked/Issues
+_(Items that cannot proceed due to dependencies or problems)_
