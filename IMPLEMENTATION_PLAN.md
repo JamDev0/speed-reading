@@ -1100,7 +1100,16 @@ _(Items that cannot proceed due to dependencies or problems)_
 - ✅ All infrastructure ready: storage, state management, text processing, timing, haptics
 - ❌ Core interaction blocked by missing useGestures hook and ThumbZone component
 
-### Recent Changes (2024-12-19 - Onboarding Complete)
+### Recent Changes (2024-12-19 - Viewport Metadata Fix)
+
+- ✅ **Bug Fix**: Fixed Next.js viewport metadata warning in `src/app/layout.tsx`
+  - Moved viewport configuration from `metadata` export to separate `viewport` export (Next.js 14+ requirement)
+  - Resolved build warnings: "Unsupported metadata viewport is configured in metadata export"
+  - Build now completes without warnings
+  - All 223 tests still passing ✅
+  - Typecheck and lint passing ✅
+
+### Previous Changes (2024-12-19 - Onboarding Complete)
 
 - ✅ **Phase 11.1 Complete**: Onboarding component implemented with 3-card tutorial and calibration flow
   - Created `src/components/Onboarding.tsx` with full onboarding functionality
