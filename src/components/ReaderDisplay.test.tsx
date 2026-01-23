@@ -63,8 +63,9 @@ describe("ReaderDisplay", () => {
       return <ReaderDisplay />;
     };
 
-    render(<TestComponent />, { wrapper });
-    expect(screen.getByText("Hello")).toBeInTheDocument();
+    const { container } = render(<TestComponent />, { wrapper });
+    // Text may be split across elements (red middle letter), so check textContent
+    expect(container.textContent).toContain("Hello");
   });
 
   it("should display sentence chunk when chunkSize is 'sentence'", async () => {
@@ -94,11 +95,12 @@ describe("ReaderDisplay", () => {
       return <ReaderDisplay />;
     };
 
-    render(<TestComponent />, { wrapper });
+    const { container } = render(<TestComponent />, { wrapper });
     
-    // Wait for the sentence to be displayed
-    await screen.findByText("Hello world", {}, { timeout: 1000 });
-    expect(screen.getByText("Hello world")).toBeInTheDocument();
+    // Wait for the sentence to be displayed (text may be split across elements)
+    await waitFor(() => {
+      expect(container.textContent).toContain("Hello world");
+    }, { timeout: 1000 });
   });
 
   it("should render fixation line when text is loaded", () => {
@@ -141,7 +143,8 @@ describe("ReaderDisplay", () => {
       return <ReaderDisplay />;
     };
 
-    render(<TestComponent />, { wrapper });
-    expect(screen.getByText("world")).toBeInTheDocument();
+    const { container } = render(<TestComponent />, { wrapper });
+    // Text may be split across elements (red middle letter), so check textContent
+    expect(container.textContent).toContain("world");
   });
 });

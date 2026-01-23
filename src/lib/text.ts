@@ -64,25 +64,34 @@ export function computeLineMap(
  * @param wordIndex - Current word index
  * @param tokens - Array of tokens to map word index to line
  * @param contextLines - Number of lines to show before and after (default 5)
- * @returns Object with previousLines and nextLines arrays
+ * @returns Object with previousLines, nextLines, currentLineIndex, and currentWordInLine
  */
 export function getContextLines(
   lineMap: string[],
   wordIndex: number,
   tokens: string[],
   contextLines: number = 5
-): { previousLines: string[]; nextLines: string[]; currentLineIndex: number } {
+): { 
+  previousLines: string[]; 
+  nextLines: string[]; 
+  currentLineIndex: number;
+  currentWordInLine: number; // Word index within the current line (0-based)
+  currentWord: string; // The actual current word token
+} {
   if (lineMap.length === 0 || tokens.length === 0) {
     return {
       previousLines: [],
       nextLines: [],
       currentLineIndex: 0,
+      currentWordInLine: 0,
+      currentWord: "",
     };
   }
 
   // Find which line contains the current word index
   let currentLineIndex = 0;
   let tokenCount = 0;
+  let currentWordInLine = 0;
 
   for (let i = 0; i < lineMap.length; i++) {
     const lineTokens = lineMap[i].split(/\s+/).filter((t) => t.length > 0);
@@ -90,6 +99,7 @@ export function getContextLines(
 
     if (tokenCount + lineTokenCount > wordIndex) {
       currentLineIndex = i;
+      currentWordInLine = wordIndex - tokenCount;
       break;
     }
 
@@ -98,6 +108,9 @@ export function getContextLines(
 
   // Clamp currentLineIndex to valid range
   currentLineIndex = Math.min(currentLineIndex, lineMap.length - 1);
+
+  // Get the current word token
+  const currentWord = wordIndex >= 0 && wordIndex < tokens.length ? tokens[wordIndex] : "";
 
   // Get previous lines
   const startIndex = Math.max(0, currentLineIndex - contextLines);
@@ -114,6 +127,8 @@ export function getContextLines(
     previousLines,
     nextLines,
     currentLineIndex,
+    currentWordInLine,
+    currentWord,
   };
 }
 

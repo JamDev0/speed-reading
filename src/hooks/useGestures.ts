@@ -61,6 +61,34 @@ function getScrubSensitivityMultiplier(
 }
 
 /**
+ * Apply acceleration curve to drag distance for smooth scrubbing
+ * Small drags = precise (linear), larger drags = faster (exponential)
+ * @param dragDistance - Raw horizontal drag distance in pixels
+ * @returns Adjusted drag distance with acceleration curve applied
+ */
+function applyScrubAcceleration(dragDistance: number): number {
+  const absDistance = Math.abs(dragDistance);
+  const sign = dragDistance >= 0 ? 1 : -1;
+  
+  // Acceleration curve: small movements stay linear, larger movements accelerate
+  // Threshold: 50px - below this, linear; above this, apply acceleration
+  const threshold = 50;
+  
+  if (absDistance <= threshold) {
+    // Linear for small movements (precise control)
+    return dragDistance;
+  } else {
+    // Exponential acceleration for larger movements
+    // Formula: threshold + (distance - threshold) * acceleration_factor
+    // acceleration_factor increases with distance: 1.0 + (distance - threshold) / 200
+    const excess = absDistance - threshold;
+    const accelerationFactor = 1.0 + excess / 200;
+    const acceleratedDistance = threshold + excess * accelerationFactor;
+    return sign * acceleratedDistance;
+  }
+}
+
+/**
  * Calculate word index change based on drag distance, WPM, and chunk size
  * @param dragDistance - Horizontal drag distance in pixels
  * @param wpm - Words per minute
@@ -76,6 +104,9 @@ function calculateWordIndexChange(
   sensitivity: number,
   tokensLength: number
 ): number {
+  // Apply acceleration curve for smooth scrubbing
+  const acceleratedDistance = applyScrubAcceleration(dragDistance);
+  
   // Base movement rate: pixels per word
   // Higher WPM = faster reading = more pixels needed per word
   // Normalize to ~50px per word at 300 WPM
@@ -83,7 +114,7 @@ function calculateWordIndexChange(
   const adjustedPixelsPerWord = basePixelsPerWord / sensitivity;
 
   // Calculate word change
-  let wordChange = Math.round(dragDistance / adjustedPixelsPerWord);
+  let wordChange = Math.round(acceleratedDistance / adjustedPixelsPerWord);
 
   // For sentence chunk size, round to nearest sentence boundary
   // (This will be handled by the component using this hook)
@@ -190,7 +221,7 @@ export function useGestures() {
 
   // Update word index during scrub
   const updateScrubPosition = useCallback(
-    (newWordIndex: number) => {
+    (newWordIndex: number, isForward: boolean) => {
       if (!isScrubbingRef.current) return;
 
       // Clamp to valid range
@@ -200,24 +231,45 @@ export function useGestures() {
       );
 
       if (clampedIndex !== lastWordIndexRef.current) {
+        const previousIndex = lastWordIndexRef.current;
         setWordIndex(clampedIndex);
         lastWordIndexRef.current = clampedIndex;
 
-        // Update sentence index if we've crossed a sentence boundary
+        // Check if we've crossed a sentence boundary
         if (sentenceStarts.length > 0) {
+          const previousSentenceIndex = sentenceStarts.findIndex(
+            (start, idx) =>
+              previousIndex >= start &&
+              (idx === sentenceStarts.length - 1 ||
+                previousIndex < sentenceStarts[idx + 1])
+          );
+          
           const currentSentenceIndex = sentenceStarts.findIndex(
             (start, idx) =>
               clampedIndex >= start &&
               (idx === sentenceStarts.length - 1 ||
                 clampedIndex < sentenceStarts[idx + 1])
           );
-          if (currentSentenceIndex >= 0) {
+
+          // If sentence index changed, we crossed a boundary
+          if (previousSentenceIndex !== currentSentenceIndex && currentSentenceIndex >= 0) {
+            setSentenceIndex(currentSentenceIndex);
+            
+            // Emit haptic feedback based on direction
+            if (isForward) {
+              // Forward: light haptic tick
+              hapticLight();
+            } else {
+              // Backward: medium haptic tick
+              hapticMedium();
+            }
+          } else if (currentSentenceIndex >= 0) {
             setSentenceIndex(currentSentenceIndex);
           }
         }
       }
     },
-    [tokens.length, sentenceStarts, setWordIndex, setSentenceIndex]
+    [tokens.length, sentenceStarts, setWordIndex, setSentenceIndex, hapticLight, hapticMedium]
   );
 
   // Gesture handler using @use-gesture/react
@@ -311,7 +363,8 @@ export function useGestures() {
         );
 
         const newWordIndex = startWordIndexRef.current + wordChange;
-        updateScrubPosition(newWordIndex);
+        const isForward = wordChange > 0 || (wordChange === 0 && horizontalDrag > 0);
+        updateScrubPosition(newWordIndex, isForward);
       }
 
       // Handle gesture end (release)

@@ -122,12 +122,18 @@ Non-negotiables:
 - Fixation line must align to the center of the middle letter:
   - Word mode: middle letter of the current word (ignore leading/trailing punctuation).
   - Sentence mode: middle letter of the first word in the sentence.
+- The middle letter of the target word is colored with the fixation red:
+  - Word mode: current word’s middle letter.
+  - Sentence mode: first word’s middle letter within the displayed sentence.
 - Progress bar: minimal thin line at bottom.
 - Context peek overlay only during scrub: semi-transparent, high-contrast text.
+  - Highlight the current word inside the context overlay (no main-display highlight during scrub).
+  - Highlight style: red text only (no background, underline, or glow).
 
 ### Haptics
 - Off/Light/Crunchy setting.
-- Light: press-to-play start, release pause, jump back.
+- Light: press-to-play start, release pause, jump back, forward sentence-boundary ticks during scrub.
+- Medium: backward sentence-boundary ticks during scrub.
 - Medium: scrub entry/exit.
 - Crunchy: slightly sharper feedback on state changes.
 - No “night mode suppression.”
@@ -153,7 +159,8 @@ Non-negotiables:
 - Horizontal drag in scrubbing mode:
   - After initial horizontal threshold (e.g., 12px), move word-by-word.
   - Movement rate influenced by WPM and chunk size.
-  - Panning should be smooth but discrete at word boundaries.
+  - Panning uses an acceleration curve (small drags = precise, larger drags = faster) but remains discrete at word boundaries.
+  - Emit a light haptic tick when crossing sentence boundaries.
 - On release:
   - Exit scrubbing state.
   - Hide context overlay.

@@ -32,10 +32,67 @@ export function ContextOverlay() {
         previousLines: [],
         nextLines: [],
         currentLineIndex: -1,
+        currentWordInLine: -1,
+        currentWord: "",
       };
     }
     return getContextLines(lineMap, wordIndex, tokens, contextLines);
   }, [status, lineMap, wordIndex, tokens, contextLines]);
+
+  // Helper function to render a line with highlighted word
+  const renderLineWithHighlight = (line: string, wordToHighlight: string, wordIndexInLine: number) => {
+    if (!wordToHighlight || wordIndexInLine < 0) {
+      return line;
+    }
+
+    // Split line into words (preserving spaces)
+    const words = line.split(/(\s+)/);
+    let wordCount = 0;
+    let foundWord = false;
+
+    return words.map((segment, idx) => {
+      // Check if this segment is a word (not just whitespace)
+      if (segment.trim().length > 0) {
+        const isTargetWord = wordCount === wordIndexInLine && segment.includes(wordToHighlight);
+        wordCount++;
+        
+        if (isTargetWord && !foundWord) {
+          foundWord = true;
+          // Highlight the word in red
+          // Find the word within the segment (may have punctuation)
+          const wordMatch = segment.match(new RegExp(`\\b${wordToHighlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
+          if (wordMatch && wordMatch.index !== undefined) {
+            const before = segment.substring(0, wordMatch.index);
+            const word = wordMatch[0];
+            const after = segment.substring(wordMatch.index + word.length);
+            return (
+              <span key={idx}>
+                {before}
+                <span style={{ color: "rgb(255, 0, 0)" }}>{word}</span>
+                {after}
+              </span>
+            );
+          } else {
+            // Fallback: try to find word without word boundary
+            const index = segment.indexOf(wordToHighlight);
+            if (index !== -1) {
+              const before = segment.substring(0, index);
+              const word = wordToHighlight;
+              const after = segment.substring(index + word.length);
+              return (
+                <span key={idx}>
+                  {before}
+                  <span style={{ color: "rgb(255, 0, 0)" }}>{word}</span>
+                  {after}
+                </span>
+              );
+            }
+          }
+        }
+      }
+      return <span key={idx}>{segment}</span>;
+    });
+  };
 
   // Only show when scrubbing
   if (status !== "scrubbing") {
@@ -47,7 +104,7 @@ export function ContextOverlay() {
     return null;
   }
 
-  const { previousLines, nextLines, currentLineIndex } = context;
+  const { previousLines, nextLines, currentLineIndex, currentWordInLine, currentWord } = context;
 
   // Don't render if no context available
   if (previousLines.length === 0 && nextLines.length === 0) {
@@ -83,7 +140,7 @@ export function ContextOverlay() {
         {currentLineIndex >= 0 && currentLineIndex < lineMap.length && (
           <div className="my-2 px-2 py-1 bg-fixation/20 rounded">
             <p className="text-foreground text-sm leading-relaxed font-medium">
-              {lineMap[currentLineIndex]}
+              {renderLineWithHighlight(lineMap[currentLineIndex], currentWord, currentWordInLine)}
             </p>
           </div>
         )}

@@ -71,6 +71,72 @@ export function ReaderDisplay() {
     );
   }, [wordIndex, tokens, sentenceStarts, chunkSize]);
 
+  // Render display text with red middle letter
+  const renderDisplayText = useMemo(() => {
+    if (!displayText || !targetWord) {
+      return displayText || "";
+    }
+
+    // Find middle letter index in target word
+    const middleIndex = findMiddleLetterIndex(targetWord);
+    if (middleIndex === -1) {
+      return displayText;
+    }
+
+    const strippedWord = stripPunctuation(targetWord);
+    if (strippedWord.length === 0) {
+      return displayText;
+    }
+
+    // Find the position of the target word in displayText
+    let targetWordStart = -1;
+    let targetWordEnd = -1;
+
+    if (chunkSize === "word") {
+      // Word mode: displayText is the target word itself
+      targetWordStart = 0;
+      targetWordEnd = displayText.length;
+    } else {
+      // Sentence mode: find first word (target word) in displayText
+      const firstWordMatch = displayText.match(new RegExp(`\\b${targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
+      if (firstWordMatch && firstWordMatch.index !== undefined) {
+        targetWordStart = firstWordMatch.index;
+        targetWordEnd = targetWordStart + targetWord.length;
+      } else {
+        // Fallback: try to find word without word boundary
+        const index = displayText.indexOf(targetWord);
+        if (index !== -1) {
+          targetWordStart = index;
+          targetWordEnd = index + targetWord.length;
+        }
+      }
+    }
+
+    if (targetWordStart === -1) {
+      return displayText;
+    }
+
+    // Find the position of the middle letter in displayText
+    // Need to account for leading punctuation in targetWord
+    const leadingPunctuation = targetWord.match(/^[^\w]+/)?.[0] || "";
+    const leadingPunctuationLength = leadingPunctuation.length;
+    const middleLetterPositionInWord = leadingPunctuationLength + middleIndex;
+    const middleLetterPositionInDisplay = targetWordStart + middleLetterPositionInWord;
+
+    // Split displayText and insert red span around middle letter
+    const beforeMiddle = displayText.substring(0, middleLetterPositionInDisplay);
+    const middleLetter = displayText.substring(middleLetterPositionInDisplay, middleLetterPositionInDisplay + 1);
+    const afterMiddle = displayText.substring(middleLetterPositionInDisplay + 1);
+
+    return (
+      <>
+        {beforeMiddle}
+        <span style={{ color: "rgb(255, 0, 0)" }}>{middleLetter}</span>
+        {afterMiddle}
+      </>
+    );
+  }, [displayText, targetWord, chunkSize]);
+
   // Calculate fixation line offset to align with middle letter
   useEffect(() => {
     if (!textRef.current || !targetWord || targetWord.length === 0) {
@@ -203,7 +269,7 @@ export function ReaderDisplay() {
           aria-live="polite"
           aria-atomic="true"
         >
-          {displayText || "\u00A0"}
+          {renderDisplayText || "\u00A0"}
         </p>
       </div>
     </div>

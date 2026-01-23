@@ -100,9 +100,8 @@ describe("useGestures", () => {
       expect(mockUseDrag).toHaveBeenCalled();
       const config = mockUseDrag.mock.calls[0][1];
       expect(config).toMatchObject({
-        axis: "x",
         preventDefault: true,
-        threshold: DRAG_THRESHOLD_PX,
+        filterTaps: false,
       });
     });
   });
