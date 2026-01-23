@@ -42,7 +42,7 @@ Non-negotiables:
 - Display a single word (or configured chunk) at a time.
 - WPM slider to control speed (simple, main control).
 - Punctuation-aware timing (toggleable).
-- Single-tap toggles play/pause.
+- Press-and-hold plays while pressed; release pauses (no toggle).
 
 ### Gestures & Scrubbing
 - Press-and-hold in thumb zone enters scrub mode after threshold.
@@ -78,9 +78,14 @@ Non-negotiables:
 - Export stats: JSON + clipboard.
 
 ### Onboarding
-- 3-card tutorial: gestures, WPM, comprehension tips.
-- 30–60s calibration flow (skippable).
-- Subtle tips on subvocalization reduction outside active reading.
+- Interactive onboarding in the main UI (spotlight overlay on real controls).
+- Skippable at any time; skipping marks onboarding complete.
+- Guided actions:
+  - Press-and-hold in thumb zone to play for at least 2 seconds.
+  - Press-and-hold then drag to scrub (enter scrubbing state).
+  - Open settings and adjust WPM.
+- Subtle tips on subvocalization reduction appear in onboarding copy.
+- Calibration follows onboarding (see `specs/calibration.md`).
 
 ### Privacy/Monetization
 - Fully local. No tracking/analytics.
@@ -114,12 +119,15 @@ Non-negotiables:
 ### Visual Elements
 - Primary word: large, high-contrast, centered.
 - Fixation line: vertical, subtle highlight.
+- Fixation line must align to the center of the middle letter:
+  - Word mode: middle letter of the current word (ignore leading/trailing punctuation).
+  - Sentence mode: middle letter of the first word in the sentence.
 - Progress bar: minimal thin line at bottom.
 - Context peek overlay only during scrub: semi-transparent, high-contrast text.
 
 ### Haptics
 - Off/Light/Crunchy setting.
-- Light: tap, play/pause, jump back.
+- Light: press-to-play start, release pause, jump back.
 - Medium: scrub entry/exit.
 - Crunchy: slightly sharper feedback on state changes.
 - No “night mode suppression.”
@@ -128,16 +136,20 @@ Non-negotiables:
 
 ## 5) Interaction Model (Detailed)
 
-### Tap
-- Single tap toggles play/pause.
-- If currently scrubbing, tap should exit scrub (no toggle).
+### Press-to-Play (No Toggle)
+- Press-and-hold in the thumb zone starts playback after a short delay (use 160ms).
+- Playback continues only while the pointer is down.
+- Releasing pauses immediately.
+- Quick taps do nothing (no play/pause toggle).
+- Light haptic on playback start and on release pause.
 
 ### Hold-to-Scrub
 - On pointer/touch down in thumb zone:
   - Start a timer for hold threshold (e.g., 140–180ms).
-  - If threshold reached, enter scrubbing state:
+  - If the user drags horizontally after the hold threshold, enter scrubbing:
     - Provide haptic and visual feedback.
     - Show context peek overlay (±5 lines).
+    - Pause playback if it was playing.
 - Horizontal drag in scrubbing mode:
   - After initial horizontal threshold (e.g., 12px), move word-by-word.
   - Movement rate influenced by WPM and chunk size.
@@ -334,8 +346,8 @@ Respect user setting (off disables all).
 ## 14) Acceptance Criteria (MVP)
 
 - User can paste text and begin RSVP playback.
-- Tap toggles play/pause.
-- Press-and-hold enters scrub mode and allows word-by-word navigation.
+- Press-and-hold plays while pressed (no toggle); release pauses.
+- Press-and-hold + horizontal drag enters scrub mode and allows word-by-word navigation.
 - Scrub shows context lines (±5) and hides on release.
 - WPM slider controls speed.
 - Punctuation pause toggle works.
@@ -343,6 +355,7 @@ Respect user setting (off disables all).
 - Progress bar shows reading progress.
 - Stats, bookmarks, and history are stored locally.
 - UI matches dark, centered aesthetic.
+- Fixation line aligns to the middle letter of the target word per mode.
 
 ---
 

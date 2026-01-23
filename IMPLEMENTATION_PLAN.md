@@ -1,12 +1,44 @@
 # Implementation Plan
 
-## Status: All MVP Features Complete and Verified
-**Last Updated:** All MVP features complete, all unit tests passing (223 tests), E2E tests fixed (onboarding dismissal timing), build successful, typecheck passing, lint passing, acceptance criteria verified (2026-01-22)
+## Status: Change Request Pending (Press-to-Play, Interactive Onboarding, Calibration, Fixation Alignment)
+**Last Updated:** Change request defined, specs and plan updated for new requirements (2026-01-23)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: ~100% Complete** | **MVP Status: Complete** | **Critical Path: None - All MVP features implemented**
+**Progress: MVP complete; new change request active** | **MVP Status: Complete** | **Critical Path: Gesture model + fixation alignment + onboarding/calibration updates**
+
+## 2026-01-23 Change Request (Active)
+The following new requirements supersede parts of the MVP spec and must be implemented before claiming completion:
+
+### Superseded Requirements
+- Tap-to-toggle play/pause is replaced by press-to-play (hold to play, release to pause).
+- Onboarding is no longer a 3-card modal; it is now an interactive, in-UI spotlight flow.
+- Calibration is comprehension-based (see `specs/calibration.md`), not a timer-only step.
+- Fixation line alignment must target the middle letter (sentence mode uses first word).
+
+### Priority Tasks (New Work)
+1) **Spec alignment** (COMPLETE)
+   - Updated `specs/speed-reading-webapp-spec.md` with press-to-play, interactive onboarding, and fixation alignment rules.
+   - Added `specs/calibration.md` (comprehension-based calibration flow).
+2) **Gesture model update**
+   - Replace tap-to-toggle with press-to-play while pressed.
+   - Maintain hold-to-scrub; entering scrub pauses playback.
+   - Add a short press delay before playback starts (no toggle).
+   - Update haptics to match the new model.
+3) **Fixation alignment update**
+   - Word mode: align fixation line to middle letter of current word.
+   - Sentence mode: align to middle letter of the first word in the sentence.
+   - Update rendering and tests.
+4) **Interactive onboarding (skippable)**
+   - Overlay guides real interactions (press-to-play, scrub, change WPM).
+   - Use sample text if no user text is loaded.
+   - Skip marks onboarding complete.
+5) **Calibration flow (comprehension-based)**
+   - Implement two-stage reading + questions with WPM adjustment per spec.
+   - Persist calibration results and update preferred WPM.
+6) **Tests**
+   - Update unit + component + E2E tests impacted by the new interaction model and onboarding/calibration behavior.
 
 **Key Findings (2024-12-19 Analysis - Verified):**
 - ✅ **All 223 tests passing** - Comprehensive test coverage verified (17 test files, all passing)
@@ -1325,3 +1357,61 @@ The following infrastructure exists and can be directly used in upcoming phases:
 **From `src/hooks/useWorker.ts`:**
 - `tokenize(text)` - Trigger tokenization
 - `result` - Get tokenization result (tokens, sentenceStarts, punctuation)
+
+---
+
+## Phase 16: Change Request Implementation (Pending)
+
+### 16.1 Gesture Model: Press-to-Play (No Toggle)
+- [ ] Update `src/hooks/useGestures.ts` to remove tap-to-toggle behavior.
+- [ ] Add press-to-play while pressed:
+  - Use `HOLD_THRESHOLD_MS` (160ms) as the press-to-play delay.
+  - Start playback after delay if still pressed and not scrubbing.
+  - Stop playback immediately on release.
+  - Quick taps do nothing.
+- [ ] Preserve hold-to-scrub:
+  - Enter scrubbing only after hold threshold + horizontal drag.
+  - Pause playback on scrub entry.
+- [ ] Update haptics: light on playback start and on release pause; medium on scrub entry/exit.
+- [ ] Update `src/components/ThumbZone.tsx` hint text to match press-to-play.
+- [ ] Update E2E tests expecting tap-to-toggle.
+
+### 16.2 Fixation Alignment: Middle Letter Target
+- [ ] Add a utility for middle-letter alignment (likely in `src/lib/text.ts`):
+  - Strip leading/trailing punctuation from the target word.
+  - Compute middle index (even length uses left-middle).
+  - Provide helper to compute pixel offset to the middle letter center.
+- [ ] Update `src/components/ReaderDisplay.tsx` to align word display so the fixation line intersects the middle letter:
+  - Word mode: use current word.
+  - Sentence mode: use first word of sentence for alignment.
+  - Use a measurement approach (Canvas `measureText` or DOM span measurement) to compute offset.
+- [ ] Add/adjust tests in `ReaderDisplay.test.tsx` for alignment logic.
+
+### 16.3 Interactive Onboarding (Skippable, In-UI Spotlight)
+- [ ] Replace modal card flow in `src/components/Onboarding.tsx` with step-based overlay.
+- [ ] Steps (gated by real interaction):
+  1. Press-and-hold to play for a short duration.
+  2. Press-and-hold + drag to enter scrubbing (word index changes).
+  3. Open settings and adjust WPM.
+- [ ] Use sample text when no user text is loaded (do not save to history/bookmarks).
+- [ ] Provide skip action; skipping marks onboarding complete.
+- [ ] Ensure onboarding integrates with `src/app/page.tsx` (existing rendering spot).
+
+### 16.4 Calibration (Comprehension-Based)
+- [ ] Implement a two-stage calibration flow per `specs/calibration.md`.
+- [ ] Use the built-in "Origins of Reading" passage and question sets.
+- [ ] Stage 1: baseline WPM, score 4 questions, adjust by +/-10%.
+- [ ] Stage 2: retest at adjusted WPM, confirm or adjust once more.
+- [ ] Persist calibration results and update preferred WPM.
+- [ ] Allow skipping calibration (retain current WPM; mark as skipped).
+
+### 16.5 Storage & State Updates
+- [ ] Add storage key and helpers for calibration results (e.g., `getCalibration()`, `setCalibration()`).
+- [ ] Update preferences or state to store `finalWpm` from calibration.
+
+### 16.6 Tests & E2E Updates
+- [ ] `src/hooks/useGestures.test.ts`: press-to-play + scrub transitions.
+- [ ] `src/components/ThumbZone.test.tsx`: updated hints/behavior.
+- [ ] `src/components/Onboarding.test.tsx`: step gating + skip.
+- [ ] Add calibration unit tests (scoring and WPM adjustment).
+- [ ] Update Playwright specs to match new gesture model and onboarding flow.
