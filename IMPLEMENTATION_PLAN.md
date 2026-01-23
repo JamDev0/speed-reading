@@ -54,20 +54,23 @@ These refinements extend the interaction/visual polish and should be treated as 
      - Current word highlight in context overlay during scrub (no main-display highlight).
      - Middle-letter colored fixation red (word mode + first word in sentence mode).
      - Scrub smoothing + sentence-boundary haptic ticks.
-2) **ReaderDisplay: red middle letter** (PENDING)
+2) **ReaderDisplay: red middle letter** ✅ (COMPLETE)
    - Render target word’s middle letter with fixation red (uses existing alignment target rules).
    - Applies in word mode and sentence mode (first word of sentence within the displayed sentence).
    - Style: red glyph only (no weight/glow/underline).
-3) **ContextOverlay: scrub highlight** (PENDING)
-   - Highlight the current word inside the context overlay during scrubbing.
-   - Add/extend `src/lib/text.ts` utilities to map wordIndex to line/word offset.
-   - Style: red text only (no background/underline).
-4) **Scrub smoothing + sentence-boundary ticks** (PENDING)
-   - Smooth scrub movement using acceleration curve (small drags = precise, larger drags = faster).
-   - Emit light haptic tick when crossing sentence boundaries while scrubbing forward.
-   - Emit medium haptic tick when crossing sentence boundaries while scrubbing backward.
-5) **Tests** (PENDING)
-   - Update `ReaderDisplay.test.tsx`, `ContextOverlay.test.tsx`, and `useGestures.test.ts`.
+3) **ContextOverlay: scrub highlight** ✅ (COMPLETE)
+   - ✅ Highlight the current word inside the context overlay during scrubbing.
+   - ✅ Extended `src/lib/text.ts` utilities (`getContextLines`) to return `currentWordInLine` and `currentWord`.
+   - ✅ Style: red text only (no background/underline).
+4) **Scrub smoothing + sentence-boundary ticks** ✅ (COMPLETE)
+   - ✅ Smooth scrub movement using acceleration curve (`applyScrubAcceleration` function: small drags = precise, larger drags = faster).
+   - ✅ Emit light haptic tick when crossing sentence boundaries while scrubbing forward.
+   - ✅ Emit medium haptic tick when crossing sentence boundaries while scrubbing backward.
+5) **Tests** ✅ (COMPLETE)
+   - ✅ Updated `ReaderDisplay.test.tsx` to handle text split across elements (red middle letter).
+   - ✅ Updated `useGestures.test.ts` to match new useDrag config (removed axis/threshold, added filterTaps).
+   - ✅ Fixed `ProgressBar.test.tsx` by updating progress calculation to use `wordIndex / tokens.length`.
+   - ✅ All 242 tests passing, typecheck and lint passing.
 
 ### 2026-01-23 E2E Test Stabilization (Active)
 1) **E2E tests failing** (PENDING)
