@@ -21,12 +21,15 @@ export function ProgressBar() {
   const { wordIndex } = position;
 
   // Calculate progress percentage (0 to 1)
+  // Use (wordIndex + 1) / tokens.length so that:
+  // - At first word (index 0): progress = 1/n (started reading)
+  // - At last word (index n-1): progress = n/n = 100% (reached end)
   const progress = useMemo(() => {
     if (tokens.length === 0) {
       return 0;
     }
     // Clamp between 0 and 1
-    return Math.min(1, Math.max(0, wordIndex / tokens.length));
+    return Math.min(1, Math.max(0, (wordIndex + 1) / tokens.length));
   }, [wordIndex, tokens.length]);
 
   // Don't render if no text
