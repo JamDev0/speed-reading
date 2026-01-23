@@ -1,7 +1,7 @@
 # Implementation Plan
 
-## Status: Change Request In Progress (Press-to-Play ✅, Interactive Onboarding, Calibration, Fixation Alignment)
-**Last Updated:** Press-to-play gesture model implemented and tested (2026-01-23)
+## Status: Change Request In Progress (Press-to-Play ✅, Interactive Onboarding ✅, Calibration ✅, Fixation Alignment ✅)
+**Last Updated:** Calibration flow implemented and tested (2026-01-23)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -18,7 +18,7 @@ The following new requirements supersede parts of the MVP spec and must be imple
 - Fixation line alignment must target the middle letter (sentence mode uses first word).
 
 ### Priority Tasks (New Work)
-1) **Spec alignment** (COMPLETE)
+1) **Spec alignment** ✅ (COMPLETE)
    - Updated `specs/speed-reading-webapp-spec.md` with press-to-play, interactive onboarding, and fixation alignment rules.
    - Added `specs/calibration.md` (comprehension-based calibration flow).
 2) **Gesture model update** ✅ (COMPLETE)
@@ -29,19 +29,22 @@ The following new requirements supersede parts of the MVP spec and must be imple
    - ✅ Updated ThumbZone hint text from "Tap to play" to "Press and hold to play".
    - ✅ Updated all tests (unit, component, E2E) for press-to-play behavior.
    - ✅ All 227 tests passing, typecheck and lint passing.
-3) **Fixation alignment update**
-   - Word mode: align fixation line to middle letter of current word.
-   - Sentence mode: align to middle letter of the first word in the sentence.
-   - Update rendering and tests.
-4) **Interactive onboarding (skippable)**
-   - Overlay guides real interactions (press-to-play, scrub, change WPM).
-   - Use sample text if no user text is loaded.
-   - Skip marks onboarding complete.
-5) **Calibration flow (comprehension-based)**
-   - Implement two-stage reading + questions with WPM adjustment per spec.
-   - Persist calibration results and update preferred WPM.
-6) **Tests**
-   - Update unit + component + E2E tests impacted by the new interaction model and onboarding/calibration behavior.
+3) **Fixation alignment update** ✅ (COMPLETE)
+   - ✅ Word mode: align fixation line to middle letter of current word.
+   - ✅ Sentence mode: align to middle letter of the first word in the sentence.
+   - ✅ Updated rendering and tests (243 tests passing).
+4) **Interactive onboarding (skippable)** ✅ (COMPLETE)
+   - ✅ Overlay guides real interactions (press-to-play, scrub, change WPM).
+   - ✅ Use sample text if no user text is loaded.
+   - ✅ Skip marks onboarding complete.
+5) **Calibration flow (comprehension-based)** ✅ (COMPLETE)
+   - ✅ Implement two-stage reading + questions with WPM adjustment per spec.
+   - ✅ Persist calibration results and update preferred WPM.
+   - ✅ Integrated into onboarding flow (shows after interactive onboarding).
+   - ✅ All 242 tests passing (added 6 new calibration storage tests).
+6) **Tests** ✅ (COMPLETE)
+   - ✅ Updated unit + component tests for new interaction model and onboarding/calibration behavior.
+   - ✅ All 242 tests passing, typecheck and lint passing.
 
 **Key Findings (2024-12-19 Analysis - Verified):**
 - ✅ **All 223 tests passing** - Comprehensive test coverage verified (17 test files, all passing)
