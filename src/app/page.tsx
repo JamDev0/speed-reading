@@ -149,6 +149,7 @@ export default function Home() {
       {showOnboarding && (
         <Onboarding
           onComplete={() => setShowOnboarding(false)}
+          isSettingsOpen={isSettingsOpen}
         />
       )}
     </main>
