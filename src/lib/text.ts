@@ -210,3 +210,78 @@ export function findPreviousSentenceStart(
   // Return the start of the current sentence
   return sentenceStarts[currentSentenceIndex];
 }
+
+/**
+ * Strip leading and trailing punctuation from a word
+ * Used for fixation line alignment (middle letter calculation)
+ * 
+ * @param word - Word token that may include punctuation
+ * @returns Word with leading/trailing punctuation removed
+ */
+export function stripPunctuation(word: string): string {
+  // Remove leading punctuation
+  const withoutLeading = word.replace(/^[^\w]+/, "");
+  // Remove trailing punctuation
+  const withoutTrailing = withoutLeading.replace(/[^\w]+$/, "");
+  return withoutTrailing;
+}
+
+/**
+ * Find the middle letter index of a word (ignoring punctuation)
+ * For even-length words, uses left-middle (e.g., "word" -> index 1, "hello" -> index 2)
+ * 
+ * @param word - Word token (may include punctuation)
+ * @returns Index of the middle letter (0-based), or -1 if no letters found
+ */
+export function findMiddleLetterIndex(word: string): number {
+  const stripped = stripPunctuation(word);
+  if (stripped.length === 0) {
+    return -1;
+  }
+  // For even length, use left-middle: Math.floor((length - 1) / 2)
+  // Examples: "word" (4 chars) -> index 1, "hello" (5 chars) -> index 2
+  return Math.floor((stripped.length - 1) / 2);
+}
+
+/**
+ * Get the target word for fixation alignment
+ * - Word mode: returns the current word
+ * - Sentence mode: returns the first word of the sentence
+ * 
+ * @param wordIndex - Current word index
+ * @param tokens - Array of word tokens
+ * @param sentenceStarts - Array of sentence start indices
+ * @param chunkSize - "word" or "sentence"
+ * @returns Target word token for alignment, or empty string if not found
+ */
+export function getTargetWordForAlignment(
+  wordIndex: number,
+  tokens: string[],
+  sentenceStarts: number[],
+  chunkSize: "word" | "sentence"
+): string {
+  if (tokens.length === 0 || wordIndex < 0 || wordIndex >= tokens.length) {
+    return "";
+  }
+
+  if (chunkSize === "word") {
+    return tokens[wordIndex] || "";
+  }
+
+  // Sentence mode: find first word of current sentence
+  let sentenceIndex = 0;
+  for (let i = 0; i < sentenceStarts.length; i++) {
+    if (wordIndex >= sentenceStarts[i]) {
+      sentenceIndex = i;
+    } else {
+      break;
+    }
+  }
+
+  const sentenceStart = sentenceStarts[sentenceIndex];
+  if (sentenceStart >= 0 && sentenceStart < tokens.length) {
+    return tokens[sentenceStart] || "";
+  }
+
+  return "";
+}

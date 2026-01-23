@@ -4,7 +4,7 @@
  * 
  * Features:
  * - Centered word display (large, high-contrast)
- * - Vertical fixation line (red, subtle) aligned with focal point
+ * - Vertical fixation line (red, subtle) aligned to middle letter of target word
  * - Dark theme aesthetic (black background)
  * - Supports word vs sentence chunk size
  * - Optimized for 60fps performance (minimal reflows)
@@ -12,8 +12,13 @@
 
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef, useEffect, useState } from "react";
 import { useAppState } from "@/contexts/AppStateContext";
+import {
+  getTargetWordForAlignment,
+  findMiddleLetterIndex,
+  stripPunctuation,
+} from "@/lib/text";
 
 export function ReaderDisplay() {
   const { state } = useAppState();
@@ -21,6 +26,8 @@ export function ReaderDisplay() {
   const { tokens, sentenceStarts } = text;
   const { wordIndex } = position;
   const { chunkSize } = playback;
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [fixationOffset, setFixationOffset] = useState(0);
 
   // Get current word or chunk to display
   const displayText = useMemo(() => {
@@ -54,6 +61,110 @@ export function ReaderDisplay() {
     }
   }, [tokens, wordIndex, chunkSize, sentenceStarts]);
 
+  // Get target word for fixation alignment
+  const targetWord = useMemo(() => {
+    return getTargetWordForAlignment(
+      wordIndex,
+      tokens,
+      sentenceStarts,
+      chunkSize
+    );
+  }, [wordIndex, tokens, sentenceStarts, chunkSize]);
+
+  // Calculate fixation line offset to align with middle letter
+  useEffect(() => {
+    if (!textRef.current || !targetWord || targetWord.length === 0) {
+      setFixationOffset(0);
+      return;
+    }
+
+    try {
+      // Get computed styles to match the actual rendered font
+      const computedStyle = window.getComputedStyle(textRef.current);
+      const fontSize = parseFloat(computedStyle.fontSize);
+      const fontFamily = computedStyle.fontFamily;
+      const fontWeight = computedStyle.fontWeight;
+
+      // Create a canvas to measure text width accurately
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) {
+        setFixationOffset(0);
+        return;
+      }
+
+      context.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+
+      // Find middle letter index
+      const middleIndex = findMiddleLetterIndex(targetWord);
+      if (middleIndex === -1) {
+        setFixationOffset(0);
+        return;
+      }
+
+      // Strip punctuation to get the actual word for measurement
+      const strippedWord = stripPunctuation(targetWord);
+      if (strippedWord.length === 0) {
+        setFixationOffset(0);
+        return;
+      }
+
+      // Measure text up to and including the middle letter
+      const textBeforeMiddle = strippedWord.substring(0, middleIndex + 1);
+      const textUpToMiddle = context.measureText(textBeforeMiddle);
+      const textUpToMiddleBefore = context.measureText(
+        strippedWord.substring(0, middleIndex)
+      );
+
+      // Calculate the center of the middle letter
+      // The offset is from the start of the stripped word
+      const middleLetterCenter =
+        textUpToMiddleBefore.width +
+        (textUpToMiddle.width - textUpToMiddleBefore.width) / 2;
+
+      // Measure the full display text to find where the target word starts
+      // For word mode, displayText is the target word itself
+      // For sentence mode, we need to find where the first word starts
+      let targetWordStart = 0;
+      if (chunkSize === "sentence" && displayText) {
+        // Find the first word in the sentence
+        let sentenceIndex = 0;
+        for (let i = 0; i < sentenceStarts.length; i++) {
+          if (wordIndex >= sentenceStarts[i]) {
+            sentenceIndex = i;
+          } else {
+            break;
+          }
+        }
+        const sentenceStart = sentenceStarts[sentenceIndex];
+        const firstWord = tokens[sentenceStart] || "";
+
+        // Find position of first word in displayText
+        const firstWordIndex = displayText.indexOf(firstWord);
+        if (firstWordIndex !== -1) {
+          // Measure text up to the first word
+          const textBeforeFirstWord = displayText.substring(0, firstWordIndex);
+          targetWordStart = context.measureText(textBeforeFirstWord).width;
+
+          // Add offset for leading punctuation if any
+          const leadingPunctuation = firstWord.match(/^[^\w]+/)?.[0] || "";
+          if (leadingPunctuation) {
+            targetWordStart += context.measureText(leadingPunctuation).width;
+          }
+        }
+      }
+
+      // Total offset from center: targetWordStart + middleLetterCenter - (full text width / 2)
+      const fullTextWidth = context.measureText(displayText || "").width;
+      const offset = targetWordStart + middleLetterCenter - fullTextWidth / 2;
+
+      setFixationOffset(offset);
+    } catch (error) {
+      // Fallback to centered alignment if measurement fails (e.g., in test environment)
+      setFixationOffset(0);
+    }
+  }, [displayText, targetWord, chunkSize, tokens, sentenceStarts, wordIndex]);
+
   // Don't render if no text
   if (tokens.length === 0) {
     return (
@@ -65,16 +176,20 @@ export function ReaderDisplay() {
 
   return (
     <div className="relative flex items-center justify-center h-full w-full" data-testid="reader-display">
-      {/* Vertical fixation line - centered, subtle red */}
+      {/* Vertical fixation line - aligned to middle letter, subtle red */}
       <div
-        className="absolute left-1/2 top-0 bottom-0 w-px bg-fixation/30 pointer-events-none"
-        style={{ transform: "translateX(-50%)" }}
+        className="absolute top-0 bottom-0 w-px bg-fixation/30 pointer-events-none"
+        style={{
+          left: "50%",
+          transform: `translateX(calc(-50% + ${fixationOffset}px))`,
+        }}
         aria-hidden="true"
       />
 
       {/* Word display - centered, large, high-contrast */}
       <div className="relative z-10 px-8">
         <p
+          ref={textRef}
           className="text-foreground font-medium text-rsvp-word-mobile md:text-rsvp-word text-center rsvp-word-transition"
           style={{
             // Use will-change for better performance

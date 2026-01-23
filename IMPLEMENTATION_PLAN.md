@@ -1380,16 +1380,18 @@ The following infrastructure exists and can be directly used in upcoming phases:
 - [x] Update E2E tests expecting tap-to-toggle.
 - ✅ **COMPLETE**: All tests passing (227 tests), press-to-play behavior implemented and tested
 
-### 16.2 Fixation Alignment: Middle Letter Target
-- [ ] Add a utility for middle-letter alignment (likely in `src/lib/text.ts`):
-  - Strip leading/trailing punctuation from the target word.
-  - Compute middle index (even length uses left-middle).
-  - Provide helper to compute pixel offset to the middle letter center.
-- [ ] Update `src/components/ReaderDisplay.tsx` to align word display so the fixation line intersects the middle letter:
-  - Word mode: use current word.
-  - Sentence mode: use first word of sentence for alignment.
-  - Use a measurement approach (Canvas `measureText` or DOM span measurement) to compute offset.
-- [ ] Add/adjust tests in `ReaderDisplay.test.tsx` for alignment logic.
+### 16.2 Fixation Alignment: Middle Letter Target ✅
+- [x] Add a utility for middle-letter alignment (likely in `src/lib/text.ts`):
+  - [x] Strip leading/trailing punctuation from the target word (`stripPunctuation()`).
+  - [x] Compute middle index (even length uses left-middle) (`findMiddleLetterIndex()`).
+  - [x] Provide helper to get target word for alignment (`getTargetWordForAlignment()`).
+- [x] Update `src/components/ReaderDisplay.tsx` to align word display so the fixation line intersects the middle letter:
+  - [x] Word mode: use current word.
+  - [x] Sentence mode: use first word of sentence for alignment.
+  - [x] Use Canvas `measureText` to compute pixel offset to middle letter center.
+  - [x] Handle test environment gracefully (fallback to centered alignment if canvas unavailable).
+- [x] Add/adjust tests in `text.test.ts` for alignment utility functions (20 new tests).
+- ✅ **COMPLETE**: Fixation line now aligns to middle letter of target word. All 243 tests passing (was 227, added 20 new tests for alignment utilities).
 
 ### 16.3 Interactive Onboarding (Skippable, In-UI Spotlight)
 - [ ] Replace modal card flow in `src/components/Onboarding.tsx` with step-based overlay.

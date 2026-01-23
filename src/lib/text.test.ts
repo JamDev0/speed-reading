@@ -8,6 +8,9 @@ import {
   getContextLines,
   findLineIndexForWord,
   findPreviousSentenceStart,
+  stripPunctuation,
+  findMiddleLetterIndex,
+  getTargetWordForAlignment,
 } from "./text";
 
 describe("text utilities", () => {
@@ -174,6 +177,135 @@ describe("text utilities", () => {
       expect(findPreviousSentenceStart(5, sentenceStarts)).toBe(0);
       // Word index 6 is in sentence 1, should return 5 (start of sentence 1)
       expect(findPreviousSentenceStart(6, sentenceStarts)).toBe(5);
+    });
+  });
+
+  describe("stripPunctuation", () => {
+    it("should remove leading punctuation", () => {
+      expect(stripPunctuation("'hello")).toBe("hello");
+      expect(stripPunctuation('"world"')).toBe("world");
+      expect(stripPunctuation("...test")).toBe("test");
+    });
+
+    it("should remove trailing punctuation", () => {
+      expect(stripPunctuation("hello.")).toBe("hello");
+      expect(stripPunctuation("world!")).toBe("world");
+      expect(stripPunctuation("test?")).toBe("test");
+    });
+
+    it("should remove both leading and trailing punctuation", () => {
+      expect(stripPunctuation("'hello.'")).toBe("hello");
+      expect(stripPunctuation('"world!"')).toBe("world");
+      expect(stripPunctuation("...test...")).toBe("test");
+    });
+
+    it("should handle words without punctuation", () => {
+      expect(stripPunctuation("hello")).toBe("hello");
+      expect(stripPunctuation("world")).toBe("world");
+    });
+
+    it("should handle words with only punctuation", () => {
+      expect(stripPunctuation("...")).toBe("");
+      expect(stripPunctuation("!!!")).toBe("");
+    });
+
+    it("should handle empty strings", () => {
+      expect(stripPunctuation("")).toBe("");
+    });
+  });
+
+  describe("findMiddleLetterIndex", () => {
+    it("should find middle letter for odd-length words", () => {
+      // "hello" (5 chars) -> index 2 (left-middle)
+      expect(findMiddleLetterIndex("hello")).toBe(2);
+      // "world" (5 chars) -> index 2
+      expect(findMiddleLetterIndex("world")).toBe(2);
+      // "test" (4 chars) -> index 1 (left-middle for even)
+      expect(findMiddleLetterIndex("test")).toBe(1);
+    });
+
+    it("should find middle letter for even-length words (left-middle)", () => {
+      // "word" (4 chars) -> index 1
+      expect(findMiddleLetterIndex("word")).toBe(1);
+      // "read" (4 chars) -> index 1
+      expect(findMiddleLetterIndex("read")).toBe(1);
+    });
+
+    it("should ignore punctuation when finding middle", () => {
+      // "hello." -> "hello" (5 chars) -> index 2
+      expect(findMiddleLetterIndex("hello.")).toBe(2);
+      // "'world'" -> "world" (5 chars) -> index 2
+      expect(findMiddleLetterIndex("'world'")).toBe(2);
+      // "...test..." -> "test" (4 chars) -> index 1
+      expect(findMiddleLetterIndex("...test...")).toBe(1);
+    });
+
+    it("should return -1 for words with no letters", () => {
+      expect(findMiddleLetterIndex("...")).toBe(-1);
+      expect(findMiddleLetterIndex("!!!")).toBe(-1);
+      expect(findMiddleLetterIndex("")).toBe(-1);
+    });
+
+    it("should handle single-letter words", () => {
+      expect(findMiddleLetterIndex("a")).toBe(0);
+      expect(findMiddleLetterIndex("'a'")).toBe(0);
+    });
+
+    it("should handle two-letter words", () => {
+      // "hi" (2 chars) -> index 0 (left-middle)
+      expect(findMiddleLetterIndex("hi")).toBe(0);
+      expect(findMiddleLetterIndex("'hi'")).toBe(0);
+    });
+  });
+
+  describe("getTargetWordForAlignment", () => {
+    const tokens = ["Hello", "world", "How", "are", "you"];
+    const sentenceStarts = [0, 2];
+
+    it("should return current word in word mode", () => {
+      expect(
+        getTargetWordForAlignment(0, tokens, sentenceStarts, "word")
+      ).toBe("Hello");
+      expect(
+        getTargetWordForAlignment(1, tokens, sentenceStarts, "word")
+      ).toBe("world");
+      expect(
+        getTargetWordForAlignment(3, tokens, sentenceStarts, "word")
+      ).toBe("are");
+    });
+
+    it("should return first word of sentence in sentence mode", () => {
+      // Word index 0 is in sentence 0, first word is "Hello"
+      expect(
+        getTargetWordForAlignment(0, tokens, sentenceStarts, "sentence")
+      ).toBe("Hello");
+      // Word index 1 is in sentence 0, first word is "Hello"
+      expect(
+        getTargetWordForAlignment(1, tokens, sentenceStarts, "sentence")
+      ).toBe("Hello");
+      // Word index 2 is in sentence 1, first word is "How"
+      expect(
+        getTargetWordForAlignment(2, tokens, sentenceStarts, "sentence")
+      ).toBe("How");
+      // Word index 4 is in sentence 1, first word is "How"
+      expect(
+        getTargetWordForAlignment(4, tokens, sentenceStarts, "sentence")
+      ).toBe("How");
+    });
+
+    it("should return empty string for invalid word index", () => {
+      expect(
+        getTargetWordForAlignment(-1, tokens, sentenceStarts, "word")
+      ).toBe("");
+      expect(
+        getTargetWordForAlignment(100, tokens, sentenceStarts, "word")
+      ).toBe("");
+    });
+
+    it("should return empty string for empty tokens", () => {
+      expect(
+        getTargetWordForAlignment(0, [], [], "word")
+      ).toBe("");
     });
   });
 });
