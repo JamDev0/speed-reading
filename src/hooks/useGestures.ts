@@ -342,12 +342,12 @@ export function useGestures() {
       }
     },
     {
-      // Only track horizontal movement for scrubbing
-      axis: "x",
       // Prevent default touch behaviors
       preventDefault: true,
-      // Threshold before drag starts
-      threshold: DRAG_THRESHOLD_PX,
+      // Don't filter taps - we need to detect presses immediately
+      filterTaps: false,
+      // No threshold - fire immediately on press so press-to-play works
+      // (scrub detection handles its own horizontal threshold internally)
     }
   );
 
