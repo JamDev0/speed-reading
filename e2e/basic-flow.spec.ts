@@ -41,7 +41,7 @@ test.describe("Basic Reading Flow", () => {
     await expect(readerDisplay).toContainText("This");
   });
 
-  test("should toggle play/pause on tap", async ({ page }) => {
+  test("should play on press-and-hold and pause on release", async ({ page }) => {
     // Load text
     const textarea = page.locator('[data-testid="text-input"], textarea').first();
     await textarea.fill(SAMPLE_TEXT);
@@ -54,23 +54,38 @@ test.describe("Basic Reading Flow", () => {
     const readerDisplay = page.locator('[data-testid="reader-display"]');
     const initialWord = await readerDisplay.textContent();
 
-    // Tap in thumb zone to pause (if playing)
+    // Press and hold in thumb zone (press-to-play)
     const thumbZone = page.locator('[data-testid="thumb-zone"]');
-    await thumbZone.click({ position: { x: 100, y: 100 } });
+    const thumbZoneBox = await thumbZone.boundingBox();
+    if (!thumbZoneBox) {
+      throw new Error("Thumb zone not found");
+    }
+    
+    // Press down in the center of thumb zone
+    await page.mouse.move(thumbZoneBox.x + thumbZoneBox.width / 2, thumbZoneBox.y + thumbZoneBox.height / 2);
+    await page.mouse.down();
+    
+    // Wait for hold threshold (160ms) plus a bit more for playback to start
+    await page.waitForTimeout(200);
 
+    // Verify playback started (word should have changed)
+    await page.waitForTimeout(500); // Wait for word to advance
+    const wordAfterHold = await readerDisplay.textContent();
+    expect(wordAfterHold).not.toBe(initialWord);
+
+    // Release to pause
+    await page.mouse.up();
+    
     // Wait a bit
+    await page.waitForTimeout(200);
+
+    // Get word after release
+    const wordAfterRelease = await readerDisplay.textContent();
+    
+    // Word should not have advanced much after release (playback paused)
     await page.waitForTimeout(500);
-
-    // Tap again to resume
-    await thumbZone.click({ position: { x: 100, y: 100 } });
-
-    // Wait for word to advance (if playing)
-    await page.waitForTimeout(1000);
-
-    // Verify word changed (or stayed same if paused)
-    const newWord = await readerDisplay.textContent();
-    // Word should have changed if playback resumed
-    expect(newWord).toBeTruthy();
+    const wordAfterPause = await readerDisplay.textContent();
+    expect(wordAfterPause).toBe(wordAfterRelease); // Should be same (paused)
   });
 
   test("should show progress bar when text is loaded", async ({ page }) => {

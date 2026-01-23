@@ -1,9 +1,9 @@
 /**
  * React hook for gesture detection and scrubbing
- * Handles tap, hold-to-scrub, and thumb zone detection using @use-gesture/react
+ * Handles press-to-play, hold-to-scrub, and thumb zone detection using @use-gesture/react
  * 
  * Features:
- * - Tap detection for play/pause toggle
+ * - Press-to-play: hold to play, release to pause (no toggle)
  * - Hold-to-scrub with threshold (160ms)
  * - Horizontal drag threshold (12px) for scrub activation
  * - Thumb zone detection (bottom thumbZonePct%)
@@ -118,41 +118,59 @@ export function useGestures() {
 
   // Refs to track gesture state
   const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const playTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isScrubbingRef = useRef<boolean>(false);
+  const isPlayingRef = useRef<boolean>(false);
   const startWordIndexRef = useRef<number>(0);
   const startDragXRef = useRef<number>(0);
   const lastWordIndexRef = useRef<number>(0);
 
-  // Cleanup hold timer on unmount
+  // Cleanup timers on unmount
   useEffect(() => {
     return () => {
       if (holdTimerRef.current) {
         clearTimeout(holdTimerRef.current);
         holdTimerRef.current = null;
       }
+      if (playTimerRef.current) {
+        clearTimeout(playTimerRef.current);
+        playTimerRef.current = null;
+      }
     };
   }, []);
 
-  // Handle tap (single tap without drag)
-  const handleTap = useCallback(() => {
-    if (status === "scrubbing") {
-      // Exit scrub mode on tap
-      setStatus("idle");
-      hapticMedium();
-      isScrubbingRef.current = false;
-    } else {
-      // Toggle play/pause
-      const newStatus = status === "playing" ? "idle" : "playing";
-      setStatus(newStatus);
+  // Start playback after hold threshold (press-to-play)
+  const startPlayback = useCallback(() => {
+    // Use ref to check current scrubbing state (always latest)
+    if (!isScrubbingRef.current) {
+      setStatus("playing");
       hapticLight();
+      isPlayingRef.current = true;
     }
-  }, [status, setStatus, hapticLight, hapticMedium]);
+  }, [setStatus, hapticLight]);
+
+  // Stop playback (release pause)
+  const stopPlayback = useCallback(() => {
+    // Use ref to check current scrubbing state (always latest)
+    if (!isScrubbingRef.current) {
+      setStatus("idle");
+      hapticLight();
+      isPlayingRef.current = false;
+    }
+  }, [setStatus, hapticLight]);
 
   // Handle scrub entry
   const enterScrubMode = useCallback(() => {
     if (status !== "scrubbing") {
-      setStatus("scrubbing");
-      hapticMedium();
+      // Pause playback when entering scrub mode
+      if (status === "playing") {
+        setStatus("scrubbing");
+        hapticMedium();
+        isPlayingRef.current = false;
+      } else {
+        setStatus("scrubbing");
+        hapticMedium();
+      }
       isScrubbingRef.current = true;
       startWordIndexRef.current = wordIndex;
       lastWordIndexRef.current = wordIndex;
@@ -235,21 +253,29 @@ export function useGestures() {
 
       // Handle gesture start
       if (first) {
-        // Clear any existing hold timer
+        // Clear any existing timers
         if (holdTimerRef.current) {
           clearTimeout(holdTimerRef.current);
           holdTimerRef.current = null;
+        }
+        if (playTimerRef.current) {
+          clearTimeout(playTimerRef.current);
+          playTimerRef.current = null;
         }
 
         startDragXRef.current = initialX;
         startWordIndexRef.current = wordIndex;
         lastWordIndexRef.current = wordIndex;
         isScrubbingRef.current = false;
+        isPlayingRef.current = false;
 
-        // Start hold timer - after threshold, we can enter scrub mode if horizontal drag occurs
+        // Start hold timer - after threshold, start playback (press-to-play)
+        // Also marks that hold threshold has passed for scrub detection
         holdTimerRef.current = setTimeout(() => {
-          // Mark that hold threshold has passed
-          // Actual scrub entry will happen when horizontal drag is detected
+          // Hold threshold passed - start playback if not scrubbing
+          if (!isScrubbingRef.current) {
+            startPlayback();
+          }
           holdTimerRef.current = null;
         }, HOLD_THRESHOLD_MS);
       }
@@ -288,23 +314,30 @@ export function useGestures() {
         updateScrubPosition(newWordIndex);
       }
 
-      // Handle gesture end
+      // Handle gesture end (release)
       if (last) {
-        // Clear hold timer
+        // Clear timers
         if (holdTimerRef.current) {
           clearTimeout(holdTimerRef.current);
           holdTimerRef.current = null;
+        }
+        if (playTimerRef.current) {
+          clearTimeout(playTimerRef.current);
+          playTimerRef.current = null;
         }
 
         // If scrubbing, exit scrub mode
         if (isScrubbingRef.current) {
           exitScrubMode();
         } else {
-          // Check if this was a tap (no significant movement)
-          const totalMovement = Math.sqrt(mx * mx + my * my);
-          if (totalMovement < DRAG_THRESHOLD_PX) {
-            handleTap();
+          // Press-to-play: stop playback on release
+          // Quick taps (release before threshold) do nothing - check if playback was started
+          if (isPlayingRef.current) {
+            // We started playback during this gesture, stop it
+            stopPlayback();
           }
+          // Note: If playback was already playing before this gesture started, we don't stop it
+          // (user might have started it externally, and we only stop what we started)
         }
       }
     },

@@ -134,13 +134,13 @@ export function ThumbZone() {
           )}
         </div>
 
-        {/* Tap zone hint - very subtle */}
+        {/* Press zone hint - very subtle */}
         <div className="text-xs text-foreground/30 text-center">
           {status === "scrubbing"
             ? "Release to exit scrub"
             : status === "playing"
-            ? "Tap to pause"
-            : "Tap to play"}
+            ? "Release to pause"
+            : "Press and hold to play"}
         </div>
       </div>
     </div>

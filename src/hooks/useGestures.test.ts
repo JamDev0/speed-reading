@@ -155,6 +155,172 @@ describe("useGestures", () => {
     });
   });
 
+  describe("press-to-play behavior", () => {
+    it("should start playback after hold threshold", () => {
+      const { result } = renderHook(() => useGestures(), {
+        wrapper: AppStateProvider,
+      });
+      const { result: stateResult } = renderHook(() => useAppState(), {
+        wrapper: AppStateProvider,
+      });
+      const callback = mockUseDrag.mock.calls[0][0];
+
+      // Simulate press start
+      act(() => {
+        callback({
+          down: true,
+          first: true,
+          last: false,
+          movement: [0, 0],
+          delta: [0, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Advance time past hold threshold
+      act(() => {
+        vi.advanceTimersByTime(HOLD_THRESHOLD_MS + 10);
+      });
+
+      // Should have called hapticLight (playback started)
+      expect(mockHapticLight).toHaveBeenCalled();
+    });
+
+    it("should stop playback on release", () => {
+      const { result } = renderHook(() => useGestures(), {
+        wrapper: AppStateProvider,
+      });
+      const callback = mockUseDrag.mock.calls[0][0];
+
+      // Simulate press start
+      act(() => {
+        callback({
+          down: true,
+          first: true,
+          last: false,
+          movement: [0, 0],
+          delta: [0, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Advance time past hold threshold (playback starts)
+      act(() => {
+        vi.advanceTimersByTime(HOLD_THRESHOLD_MS + 10);
+      });
+
+      // Clear previous haptic calls
+      mockHapticLight.mockClear();
+
+      // Simulate release
+      act(() => {
+        callback({
+          down: false,
+          first: false,
+          last: true,
+          movement: [0, 0],
+          delta: [0, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Should have called hapticLight again (playback stopped)
+      expect(mockHapticLight).toHaveBeenCalled();
+    });
+
+    it("should do nothing on quick tap (release before threshold)", () => {
+      const { result } = renderHook(() => useGestures(), {
+        wrapper: AppStateProvider,
+      });
+      const callback = mockUseDrag.mock.calls[0][0];
+
+      // Simulate press start
+      act(() => {
+        callback({
+          down: true,
+          first: true,
+          last: false,
+          movement: [0, 0],
+          delta: [0, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Advance time but not past threshold
+      act(() => {
+        vi.advanceTimersByTime(HOLD_THRESHOLD_MS - 10);
+      });
+
+      // Clear any previous calls
+      mockHapticLight.mockClear();
+
+      // Simulate release before threshold
+      act(() => {
+        callback({
+          down: false,
+          first: false,
+          last: true,
+          movement: [0, 0],
+          delta: [0, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Should not have called hapticLight (no playback started)
+      expect(mockHapticLight).not.toHaveBeenCalled();
+    });
+
+    it("should pause playback when entering scrub mode", () => {
+      const { result } = renderHook(() => useGestures(), {
+        wrapper: AppStateProvider,
+      });
+      const callback = mockUseDrag.mock.calls[0][0];
+
+      // Simulate press start
+      act(() => {
+        callback({
+          down: true,
+          first: true,
+          last: false,
+          movement: [0, 0],
+          delta: [0, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Advance time past hold threshold (playback starts)
+      act(() => {
+        vi.advanceTimersByTime(HOLD_THRESHOLD_MS + 10);
+      });
+
+      // Clear previous haptic calls
+      mockHapticLight.mockClear();
+      mockHapticMedium.mockClear();
+
+      // Simulate horizontal drag (enters scrub mode)
+      act(() => {
+        callback({
+          down: true,
+          first: false,
+          last: false,
+          movement: [DRAG_THRESHOLD_PX + 5, 0],
+          delta: [DRAG_THRESHOLD_PX + 5, 0],
+          initial: [100, 700],
+          event: {} as any,
+        });
+      });
+
+      // Should have called hapticMedium (scrub entry)
+      expect(mockHapticMedium).toHaveBeenCalled();
+    });
+  });
+
   describe("cleanup", () => {
     it("should cleanup hold timer on unmount", () => {
       const { unmount } = renderHook(() => useGestures(), {

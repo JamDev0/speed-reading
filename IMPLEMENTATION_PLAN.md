@@ -1,7 +1,7 @@
 # Implementation Plan
 
-## Status: Change Request Pending (Press-to-Play, Interactive Onboarding, Calibration, Fixation Alignment)
-**Last Updated:** Change request defined, specs and plan updated for new requirements (2026-01-23)
+## Status: Change Request In Progress (Press-to-Play ✅, Interactive Onboarding, Calibration, Fixation Alignment)
+**Last Updated:** Press-to-play gesture model implemented and tested (2026-01-23)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -21,11 +21,14 @@ The following new requirements supersede parts of the MVP spec and must be imple
 1) **Spec alignment** (COMPLETE)
    - Updated `specs/speed-reading-webapp-spec.md` with press-to-play, interactive onboarding, and fixation alignment rules.
    - Added `specs/calibration.md` (comprehension-based calibration flow).
-2) **Gesture model update**
-   - Replace tap-to-toggle with press-to-play while pressed.
-   - Maintain hold-to-scrub; entering scrub pauses playback.
-   - Add a short press delay before playback starts (no toggle).
-   - Update haptics to match the new model.
+2) **Gesture model update** ✅ (COMPLETE)
+   - ✅ Replaced tap-to-toggle with press-to-play while pressed.
+   - ✅ Maintained hold-to-scrub; entering scrub pauses playback.
+   - ✅ Added short press delay (160ms) before playback starts (no toggle).
+   - ✅ Updated haptics to match the new model (light on start/stop, medium on scrub entry/exit).
+   - ✅ Updated ThumbZone hint text from "Tap to play" to "Press and hold to play".
+   - ✅ Updated all tests (unit, component, E2E) for press-to-play behavior.
+   - ✅ All 227 tests passing, typecheck and lint passing.
 3) **Fixation alignment update**
    - Word mode: align fixation line to middle letter of current word.
    - Sentence mode: align to middle letter of the first word in the sentence.
@@ -1362,19 +1365,20 @@ The following infrastructure exists and can be directly used in upcoming phases:
 
 ## Phase 16: Change Request Implementation (Pending)
 
-### 16.1 Gesture Model: Press-to-Play (No Toggle)
-- [ ] Update `src/hooks/useGestures.ts` to remove tap-to-toggle behavior.
-- [ ] Add press-to-play while pressed:
+### 16.1 Gesture Model: Press-to-Play (No Toggle) ✅
+- [x] Update `src/hooks/useGestures.ts` to remove tap-to-toggle behavior.
+- [x] Add press-to-play while pressed:
   - Use `HOLD_THRESHOLD_MS` (160ms) as the press-to-play delay.
   - Start playback after delay if still pressed and not scrubbing.
   - Stop playback immediately on release.
   - Quick taps do nothing.
-- [ ] Preserve hold-to-scrub:
+- [x] Preserve hold-to-scrub:
   - Enter scrubbing only after hold threshold + horizontal drag.
   - Pause playback on scrub entry.
-- [ ] Update haptics: light on playback start and on release pause; medium on scrub entry/exit.
-- [ ] Update `src/components/ThumbZone.tsx` hint text to match press-to-play.
-- [ ] Update E2E tests expecting tap-to-toggle.
+- [x] Update haptics: light on playback start and on release pause; medium on scrub entry/exit.
+- [x] Update `src/components/ThumbZone.tsx` hint text to match press-to-play.
+- [x] Update E2E tests expecting tap-to-toggle.
+- ✅ **COMPLETE**: All tests passing (227 tests), press-to-play behavior implemented and tested
 
 ### 16.2 Fixation Alignment: Middle Letter Target
 - [ ] Add a utility for middle-letter alignment (likely in `src/lib/text.ts`):

@@ -162,7 +162,7 @@ describe("ThumbZone", () => {
     expect(statusIndicator).toBeInTheDocument();
   });
 
-  it("should show correct tap hint text for idle state", () => {
+  it("should show correct press hint text for idle state", () => {
     const TestComponent = () => {
       const { setText } = useAppState();
       React.useEffect(() => {
@@ -178,7 +178,7 @@ describe("ThumbZone", () => {
     };
 
     render(<TestComponent />, { wrapper });
-    expect(screen.getByText("Tap to play")).toBeInTheDocument();
+    expect(screen.getByText("Press and hold to play")).toBeInTheDocument();
   });
 
   it("should not show jump back button when no text is loaded", () => {
