@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { dismissOnboardingAndCalibration, loadTextAndWaitForReader } from "./helpers";
 
 const SAMPLE_TEXT = "This is the first sentence. This is the second sentence. This is the third sentence.";
 
@@ -6,36 +7,21 @@ test.describe("Navigation", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
     
-    // Clear onboarding status to ensure consistent test state (after page loads)
+    // Clear onboarding and calibration status to ensure consistent test state
     await page.evaluate(() => {
       localStorage.removeItem("onboarding_completed");
+      localStorage.removeItem("calibration_completed");
+      localStorage.removeItem("calibration_skipped");
     });
     
     // Reload to apply the change
     await page.reload();
     
-    // Wait for onboarding to be dismissed if it appears
-    const onboarding = page.locator('[data-testid="onboarding"]');
-    try {
-      await onboarding.waitFor({ state: "visible", timeout: 2000 });
-      // Onboarding is visible, skip it
-      const skipButton = page.locator('button:has-text("Skip"), button[aria-label*="skip" i]');
-      await skipButton.first().waitFor({ state: "visible", timeout: 1000 });
-      await skipButton.first().click();
-      // Wait for onboarding to be fully dismissed
-      await onboarding.waitFor({ state: "hidden", timeout: 2000 });
-    } catch (e) {
-      // Onboarding didn't appear or already dismissed, continue
-    }
+    // Dismiss onboarding and calibration if they appear
+    await dismissOnboardingAndCalibration(page);
     
-    // Wait for textarea and load text (with fallback selector)
-    await expect(page.locator('[data-testid="text-input"], textarea')).toBeVisible({ timeout: 10000 });
-    const textarea = page.locator('[data-testid="text-input"], textarea').first();
-    await textarea.fill(SAMPLE_TEXT);
-    await textarea.press("Enter");
-
-    // Wait for reader
-    await expect(page.locator('[data-testid="reader-display"]')).toBeVisible({ timeout: 5000 });
+    // Load text and wait for reader
+    await loadTextAndWaitForReader(page, SAMPLE_TEXT);
   });
 
   test("should jump back one sentence", async ({ page }) => {

@@ -340,7 +340,7 @@ export function Calibration({ onComplete }: CalibrationProps) {
   const currentWpm = stage === 1 ? stage1Wpm : stage2Wpm;
   
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col" data-testid="calibration">
       {/* Header */}
       <div className="p-4 border-b border-gray-800">
         <div className="flex items-center justify-between">
