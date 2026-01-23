@@ -1,7 +1,7 @@
 # Implementation Plan
 
-## Status: Change Request In Progress (Press-to-Play ✅, Interactive Onboarding ✅, Calibration ✅, Fixation Alignment ✅)
-**Last Updated:** Calibration flow implemented and tested (2026-01-23)
+## Status: Change Request Complete (Press-to-Play ✅, Interactive Onboarding ✅, Calibration ✅, Fixation Alignment ✅, E2E Tests ✅)
+**Last Updated:** E2E tests updated for new gesture model and onboarding flow (2026-01-23)
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -1421,9 +1421,16 @@ The following infrastructure exists and can be directly used in upcoming phases:
 - [x] Add storage key and helpers for calibration results (`getCalibration()`, `setCalibration()`, `isCalibrationCompleted()`, `isCalibrationSkipped()`).
 - [x] Update preferences or state to store `finalWpm` from calibration (WPM updated via `setWpm()` on completion).
 
-### 16.6 Tests & E2E Updates
+### 16.6 Tests & E2E Updates ✅
 - [x] `src/hooks/useGestures.test.ts`: press-to-play + scrub transitions - COMPLETE (9 tests passing).
 - [x] `src/components/ThumbZone.test.tsx`: updated hints/behavior - COMPLETE (8 tests passing).
 - [x] `src/components/Onboarding.test.tsx`: step gating + skip - COMPLETE (13 tests, 6 skipped due to async complexity).
 - [x] Add calibration unit tests (scoring and WPM adjustment) - COMPLETE (6 new tests in storage.test.ts).
-- [ ] Update Playwright specs to match new gesture model and onboarding flow - DEFERRED (can be done in separate increment).
+- [x] Update Playwright specs to match new gesture model and onboarding flow - COMPLETE (2026-01-23).
+  - Updated `e2e/onboarding.spec.ts` to test interactive step-based flow:
+    - Step 1: Press-and-hold to play for 2 seconds
+    - Step 2: Press-and-hold + drag to enter scrubbing mode
+    - Step 3: Open settings and adjust WPM
+  - Added `data-testid="settings-button"` to settings button in `src/app/page.tsx` for E2E testing.
+  - All unit tests still passing (242 tests).
+  - Note: E2E tests require dev server running (`npm run dev` in one terminal, `npm run test:e2e` in another).

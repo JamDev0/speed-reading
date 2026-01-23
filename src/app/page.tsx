@@ -114,6 +114,7 @@ export default function Home() {
         className="fixed top-4 right-4 w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-700 active:bg-gray-600 flex items-center justify-center transition-colors z-30"
         aria-label="Open settings"
         title="Settings"
+        data-testid="settings-button"
       >
         <svg
           className="w-5 h-5 text-gray-300"
