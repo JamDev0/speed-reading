@@ -106,6 +106,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
       });
     }
     setOnboardingCompleted(true);
+    // Note: Calibration will be shown by parent component after onboarding completes
     onComplete();
   }, [hasLoadedSampleText, text.raw, setText, onComplete]);
 

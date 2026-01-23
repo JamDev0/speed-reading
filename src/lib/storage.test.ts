@@ -26,11 +26,16 @@ import {
   clearReadingPosition,
   isOnboardingCompleted,
   setOnboardingCompleted,
+  getCalibration,
+  setCalibration,
+  isCalibrationCompleted,
+  isCalibrationSkipped,
   type Preferences,
   type Stats,
   type TextHistoryItem,
   type Bookmark,
   type ReadingPosition,
+  type Calibration,
 } from "./storage";
 import {
   DEFAULT_WPM,
@@ -322,6 +327,91 @@ describe("storage", () => {
 
       const prefs = getPreferences();
       expect(prefs.wpm).toBe(DEFAULT_WPM);
+
+      global.window = originalWindow;
+    });
+  });
+
+  describe("Calibration", () => {
+    it("should return null when no calibration stored", () => {
+      const calibration = getCalibration();
+      expect(calibration).toBeNull();
+    });
+
+    it("should save and retrieve calibration", () => {
+      const calibration: Calibration = {
+        baselineWpm: 300,
+        stage1Accuracy: 0.75,
+        stage2Accuracy: 0.875,
+        finalWpm: 330,
+        completedAt: Date.now(),
+        passageId: "origins-of-reading-v1",
+        questionSetVersion: "v1",
+        skipped: false,
+      };
+
+      const saved = setCalibration(calibration);
+      expect(saved).toBe(true);
+
+      const retrieved = getCalibration();
+      expect(retrieved).not.toBeNull();
+      expect(retrieved?.baselineWpm).toBe(300);
+      expect(retrieved?.stage1Accuracy).toBe(0.75);
+      expect(retrieved?.stage2Accuracy).toBe(0.875);
+      expect(retrieved?.finalWpm).toBe(330);
+      expect(retrieved?.skipped).toBe(false);
+    });
+
+    it("should handle skipped calibration", () => {
+      const calibration: Calibration = {
+        baselineWpm: 300,
+        stage1Accuracy: 0,
+        stage2Accuracy: null,
+        finalWpm: 300,
+        completedAt: Date.now(),
+        passageId: "origins-of-reading-v1",
+        questionSetVersion: "v1",
+        skipped: true,
+      };
+
+      setCalibration(calibration);
+
+      expect(isCalibrationSkipped()).toBe(true);
+      expect(isCalibrationCompleted()).toBe(false);
+    });
+
+    it("should handle completed calibration", () => {
+      const calibration: Calibration = {
+        baselineWpm: 300,
+        stage1Accuracy: 0.75,
+        stage2Accuracy: 0.875,
+        finalWpm: 330,
+        completedAt: Date.now(),
+        passageId: "origins-of-reading-v1",
+        questionSetVersion: "v1",
+        skipped: false,
+      };
+
+      setCalibration(calibration);
+
+      expect(isCalibrationCompleted()).toBe(true);
+      expect(isCalibrationSkipped()).toBe(false);
+    });
+
+    it("should handle corrupted calibration data", () => {
+      localStorage.setItem("speed-reading-calibration", "invalid json");
+
+      const calibration = getCalibration();
+      expect(calibration).toBeNull();
+    });
+
+    it("should handle SSR (no window)", () => {
+      const originalWindow = global.window;
+      // @ts-expect-error - intentionally removing window for SSR test
+      global.window = undefined;
+
+      const calibration = getCalibration();
+      expect(calibration).toBeNull();
 
       global.window = originalWindow;
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAppState } from "@/contexts/AppStateContext";
 import { usePlayback } from "@/hooks/usePlayback";
 import { TextInput } from "@/components/TextInput";
@@ -12,6 +12,7 @@ import { SettingsSheet } from "@/components/SettingsSheet";
 import { History } from "@/components/History";
 import { Bookmarks } from "@/components/Bookmarks";
 import { Onboarding, useShouldShowOnboarding } from "@/components/Onboarding";
+import { Calibration, useShouldShowCalibration } from "@/components/Calibration";
 
 export default function Home() {
   const { state } = useAppState();
@@ -22,6 +23,15 @@ export default function Home() {
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
   const shouldShowOnboarding = useShouldShowOnboarding();
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
+  const shouldShowCalibration = useShouldShowCalibration();
+  const [showCalibration, setShowCalibration] = useState(false);
+  
+  // Show calibration after onboarding completes
+  useEffect(() => {
+    if (!showOnboarding && shouldShowCalibration) {
+      setShowCalibration(true);
+    }
+  }, [showOnboarding, shouldShowCalibration]);
 
   // Initialize playback hook (manages RSVP loop)
   usePlayback();
@@ -150,6 +160,13 @@ export default function Home() {
         <Onboarding
           onComplete={() => setShowOnboarding(false)}
           isSettingsOpen={isSettingsOpen}
+        />
+      )}
+
+      {/* Calibration */}
+      {showCalibration && (
+        <Calibration
+          onComplete={() => setShowCalibration(false)}
         />
       )}
     </main>
