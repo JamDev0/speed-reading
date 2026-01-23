@@ -58,9 +58,32 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const [playStartTime, setPlayStartTime] = useState<number | null>(null);
   const [initialWpm, setInitialWpm] = useState<number>(wpm);
   const [hasAdjustedWpm, setHasAdjustedWpm] = useState(false);
+  const [wpmSectionRect, setWpmSectionRect] = useState<DOMRect | null>(null);
   
   const step1PlayDurationRef = useRef<number>(0);
   const step1CheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Track WPM section position when settings are open in step 3
+  useEffect(() => {
+    if (currentStep === 3 && isSettingsOpen) {
+      const updateRect = () => {
+        const wpmSection = document.getElementById('wpm-section');
+        if (wpmSection) {
+          setWpmSectionRect(wpmSection.getBoundingClientRect());
+        }
+      };
+      // Initial check after a short delay to let settings sheet render
+      const timeoutId = setTimeout(updateRect, 100);
+      // Also update on scroll/resize
+      window.addEventListener('resize', updateRect);
+      return () => {
+        clearTimeout(timeoutId);
+        window.removeEventListener('resize', updateRect);
+      };
+    } else {
+      setWpmSectionRect(null);
+    }
+  }, [currentStep, isSettingsOpen]);
 
   // Load sample text if no user text is loaded
   useEffect(() => {
@@ -215,7 +238,18 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
         pointerEvents: "none" as const,
       };
     } else if (currentStep === 3) {
-      // Highlight settings button (top-right)
+      // When settings are open, highlight the WPM section
+      if (isSettingsOpen && wpmSectionRect) {
+        return {
+          position: "fixed" as const,
+          top: `${wpmSectionRect.top - 8}px`,
+          left: `${wpmSectionRect.left - 8}px`,
+          width: `${wpmSectionRect.width + 16}px`,
+          height: `${wpmSectionRect.height + 16}px`,
+          pointerEvents: "none" as const,
+        };
+      }
+      // Otherwise highlight settings button (top-right)
       return {
         position: "fixed" as const,
         top: "1rem",

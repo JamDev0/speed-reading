@@ -144,7 +144,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
           </div>
 
           {/* WPM Slider (Primary Control) */}
-          <div className="space-y-2">
+          <div className="space-y-2" id="wpm-section" data-testid="wpm-section">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-gray-300">
                 Reading Speed (WPM)

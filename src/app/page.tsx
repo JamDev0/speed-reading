@@ -25,6 +25,19 @@ export default function Home() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const shouldShowCalibration = useShouldShowCalibration();
   const [showCalibration, setShowCalibration] = useState(false);
+
+  // Sync showOnboarding with hook value (fixes timing issue where useState captures initial false)
+  // Only sync to true if onboarding hasn't been manually closed (completed)
+  useEffect(() => {
+    // Only sync to show onboarding on initial load, not after it's been dismissed
+    if (shouldShowOnboarding && !showOnboarding) {
+      // Check localStorage directly to avoid reopening after completion
+      const isCompleted = typeof window !== 'undefined' && localStorage.getItem('speed-reading-onboarding-completed') === 'true';
+      if (!isCompleted) {
+        setShowOnboarding(true);
+      }
+    }
+  }, [shouldShowOnboarding, showOnboarding]);
   
   // Show calibration after onboarding completes
   useEffect(() => {
