@@ -2,7 +2,7 @@
 
 ## Status: All Features Complete + Verified (Unit Tests, Build, Typecheck, Lint Passing)
 **Last Updated:** Verified all tests passing (242 tests, 6 skipped), build successful, typecheck and lint passing (2026-01-23)
-**Git Tag:** 0.0.46 created and pushed - all verification complete
+**Git Tag:** 0.0.47 created - all verification complete
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
