@@ -90,7 +90,7 @@ test.describe("Onboarding Flow", () => {
     await expect(step2Title.or(step2Collapsed)).toBeVisible({ timeout: 3000 });
     
     // Step 2: Enter scrubbing mode (press-and-hold + drag)
-    // Already holding, now drag horizontally
+    // Already holding, now drag horizontally to enter scrub mode
     await page.mouse.move(thumbZoneBox.x + thumbZoneBox.width / 2 + 50, thumbZoneBox.y + thumbZoneBox.height / 2);
     await page.waitForTimeout(200);
     
@@ -98,10 +98,16 @@ test.describe("Onboarding Flow", () => {
     const contextOverlay = page.locator('[data-testid="context-overlay"]');
     await expect(contextOverlay).toBeVisible({ timeout: 1000 });
     
-    // Keep scrubbing for at least 1.5 seconds to complete step 2
-    // Continue dragging to maintain scrubbing state
-    await page.mouse.move(thumbZoneBox.x + thumbZoneBox.width / 2 + 100, thumbZoneBox.y + thumbZoneBox.height / 2);
-    await page.waitForTimeout(1600); // Wait for 1.5s scrubbing requirement + buffer
+    // Keep scrubbing through at least 5 words to complete step 2
+    // Continue dragging to scrub through words (drag further to move more words)
+    // Each drag movement advances word index, so drag multiple times
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.move(thumbZoneBox.x + thumbZoneBox.width / 2 + 100 + (i * 20), thumbZoneBox.y + thumbZoneBox.height / 2);
+      await page.waitForTimeout(100); // Small delay between movements
+    }
+    
+    // Wait a bit for step completion to be detected
+    await page.waitForTimeout(300);
     
     // Release to exit scrubbing
     await page.mouse.up();

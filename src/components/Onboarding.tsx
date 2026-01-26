@@ -49,8 +49,9 @@ const STEP_DESCRIPTIONS = {
 
 export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingProps) {
   const { state, setText } = useAppState();
-  const { playback, text, prefs } = state;
+  const { playback, text, prefs, position } = state;
   const { status, wpm } = playback;
+  const { wordIndex } = position;
   const { thumbZonePct } = prefs;
   const { tokenize, result, isLoading } = useWorker();
   
@@ -61,14 +62,15 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const [hasAdjustedWpm, setHasAdjustedWpm] = useState(false);
   const [wpmSectionRect, setWpmSectionRect] = useState<DOMRect | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [step2ScrubDuration, setStep2ScrubDuration] = useState<number>(0); // Use state to trigger re-renders
+  const [step2WordsScrubbed, setStep2WordsScrubbed] = useState<number>(0); // Track words scrubbed
   
   const step1PlayDurationRef = useRef<number>(0);
   const step1CheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const step2ScrubStartTimeRef = useRef<number | null>(null);
-  const step2ScrubCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const step2ScrubStartWordIndexRef = useRef<number | null>(null);
   const step3InitialWpmSetRef = useRef<boolean>(false);
   const step3CompleteTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const STEP2_REQUIRED_WORDS = 5; // Require scrubbing through at least 5 words
 
   // Track WPM section position when settings are open in step 3
   useEffect(() => {
@@ -225,12 +227,8 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     
     // Reset step 2 scrubbing state when leaving step 2
     if (currentStep !== 2) {
-      step2ScrubStartTimeRef.current = null;
-      setStep2ScrubDuration(0);
-      if (step2ScrubCheckIntervalRef.current) {
-        clearInterval(step2ScrubCheckIntervalRef.current);
-        step2ScrubCheckIntervalRef.current = null;
-      }
+      step2ScrubStartWordIndexRef.current = null;
+      setStep2WordsScrubbed(0);
     }
     
     // Reset step 3 initial WPM flag and cleanup timeout when leaving step 3
@@ -243,57 +241,39 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     }
   }, [currentStep]);
 
-  // Step 2: Monitor scrubbing and require minimum duration (1.5 seconds)
+  // Step 2: Monitor scrubbing and require minimum words scrubbed (5 words)
   useEffect(() => {
     if (currentStep === 2) {
-      if (status === "scrubbing" && step2ScrubStartTimeRef.current === null) {
-        // Scrubbing just started - record start time
-        step2ScrubStartTimeRef.current = Date.now();
+      if (status === "scrubbing" && step2ScrubStartWordIndexRef.current === null) {
+        // Scrubbing just started - record starting word index
+        step2ScrubStartWordIndexRef.current = wordIndex;
+        setStep2WordsScrubbed(0);
+      } else if (status === "scrubbing" && step2ScrubStartWordIndexRef.current !== null) {
+        // User is scrubbing - calculate words moved
+        const wordsMoved = Math.abs(wordIndex - step2ScrubStartWordIndexRef.current);
+        setStep2WordsScrubbed(wordsMoved);
         
-        // Start checking if user has scrubbed for minimum duration
-        step2ScrubCheckIntervalRef.current = setInterval(() => {
-          if (step2ScrubStartTimeRef.current !== null) {
-            const elapsed = Date.now() - step2ScrubStartTimeRef.current;
-            setStep2ScrubDuration(elapsed); // Update state to trigger re-render
-            
-            // Require 1.5 seconds of scrubbing before advancing
-            if (elapsed >= 1500) {
-              // Step 2 complete - user has scrubbed for sufficient time
-              if (step2ScrubCheckIntervalRef.current) {
-                clearInterval(step2ScrubCheckIntervalRef.current);
-                step2ScrubCheckIntervalRef.current = null;
-              }
-              // Capture initial WPM immediately when moving to step 3
-              if (!step3InitialWpmSetRef.current) {
-                console.log('[Onboarding Step 2->3] Capturing initialWpm:', wpm);
-                setInitialWpm(wpm);
-                step3InitialWpmSetRef.current = true;
-              }
-              console.log('[Onboarding Step 2->3] Moving to step 3, current wpm:', wpm);
-              setCurrentStep(3);
-              step2ScrubStartTimeRef.current = null;
-              setStep2ScrubDuration(0);
-            }
+        // Require scrubbing through at least STEP2_REQUIRED_WORDS words
+        if (wordsMoved >= STEP2_REQUIRED_WORDS) {
+          // Step 2 complete - user has scrubbed through enough words
+          // Capture initial WPM immediately when moving to step 3
+          if (!step3InitialWpmSetRef.current) {
+            console.log('[Onboarding Step 2->3] Capturing initialWpm:', wpm);
+            setInitialWpm(wpm);
+            step3InitialWpmSetRef.current = true;
           }
-        }, 100);
-      } else if (status !== "scrubbing" && step2ScrubStartTimeRef.current !== null) {
-        // User exited scrubbing before completing step - reset
-        step2ScrubStartTimeRef.current = null;
-        setStep2ScrubDuration(0);
-        if (step2ScrubCheckIntervalRef.current) {
-          clearInterval(step2ScrubCheckIntervalRef.current);
-          step2ScrubCheckIntervalRef.current = null;
+          console.log('[Onboarding Step 2->3] Moving to step 3, current wpm:', wpm);
+          setCurrentStep(3);
+          step2ScrubStartWordIndexRef.current = null;
+          setStep2WordsScrubbed(0);
         }
+      } else if (status !== "scrubbing" && step2ScrubStartWordIndexRef.current !== null) {
+        // User exited scrubbing before completing step - reset
+        step2ScrubStartWordIndexRef.current = null;
+        setStep2WordsScrubbed(0);
       }
     }
-
-    return () => {
-      if (step2ScrubCheckIntervalRef.current) {
-        clearInterval(step2ScrubCheckIntervalRef.current);
-        step2ScrubCheckIntervalRef.current = null;
-      }
-    };
-  }, [currentStep, status]);
+  }, [currentStep, status, wordIndex, wpm]);
 
   // Step 3: Monitor WPM adjustment
   useEffect(() => {
@@ -457,16 +437,16 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                       {Math.min(Math.round(step1PlayDurationRef.current / 1000), 2)}s / 2s
                     </span>
                   </div>
-                ) : currentStep === 2 && status === "scrubbing" && step2ScrubStartTimeRef.current !== null ? (
+                ) : currentStep === 2 && status === "scrubbing" && step2ScrubStartWordIndexRef.current !== null ? (
                   <div className="flex items-center gap-2">
                     <div className="flex-1 bg-gray-800 rounded-full h-1.5 min-w-[60px]">
                       <div
                         className="bg-red-600 h-1.5 rounded-full transition-all duration-100"
-                        style={{ width: `${Math.min((step2ScrubDuration / 1500) * 100, 100)}%` }}
+                        style={{ width: `${Math.min((step2WordsScrubbed / STEP2_REQUIRED_WORDS) * 100, 100)}%` }}
                       />
                     </div>
                     <span className="text-gray-300 text-xs whitespace-nowrap">
-                      {Math.min(step2ScrubDuration / 1000, 1.5).toFixed(1)}s / 1.5s
+                      {Math.min(step2WordsScrubbed, STEP2_REQUIRED_WORDS)} / {STEP2_REQUIRED_WORDS} words
                     </span>
                   </div>
                 ) : currentStep === 2 ? (
@@ -534,16 +514,16 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                 )}
                 
                 {/* Step 2 progress indicator */}
-                {currentStep === 2 && status === "scrubbing" && step2ScrubStartTimeRef.current !== null && (
+                {currentStep === 2 && status === "scrubbing" && step2ScrubStartWordIndexRef.current !== null && (
                   <div className="mt-4">
                     <div className="w-full bg-gray-800 rounded-full h-2">
                       <div
                         className="bg-red-600 h-2 rounded-full transition-all duration-100"
-                        style={{ width: `${Math.min((step2ScrubDuration / 1500) * 100, 100)}%` }}
+                        style={{ width: `${Math.min((step2WordsScrubbed / STEP2_REQUIRED_WORDS) * 100, 100)}%` }}
                       />
                     </div>
                     <p className="text-gray-400 text-xs mt-2 text-center">
-                      {Math.min(step2ScrubDuration / 1000, 1.5).toFixed(1)}s / 1.5s
+                      {Math.min(step2WordsScrubbed, STEP2_REQUIRED_WORDS)} / {STEP2_REQUIRED_WORDS} words scrubbed
                     </p>
                   </div>
                 )}
