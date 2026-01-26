@@ -391,10 +391,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const spotlightStyle = getSpotlightStyle();
 
   return (
-    <div className="fixed inset-0 z-50 pointer-events-none" data-testid="onboarding">
-      {/* Dark overlay with cutout for spotlight */}
-      <div className="absolute inset-0 bg-black/80" />
-      
+    <div className="fixed inset-0 z-50 pointer-events-none" data-testid="onboarding">      
       {/* Spotlight highlight */}
       {currentStep !== "complete" && (
         <div
