@@ -56,16 +56,6 @@ export interface ReadingPosition {
   timestamp: number;
 }
 
-export interface Calibration {
-  baselineWpm: number;
-  stage1Accuracy: number;
-  stage2Accuracy: number | null;
-  finalWpm: number;
-  completedAt: number;
-  passageId: string;
-  questionSetVersion: string;
-  skipped: boolean;
-}
 
 // Default values
 const DEFAULT_PREFERENCES: Preferences = {
@@ -365,40 +355,6 @@ export function isOnboardingCompleted(): boolean {
 
 export function setOnboardingCompleted(completed: boolean): boolean {
   return safeSetItem(STORAGE_KEYS.onboardingCompleted, String(completed));
-}
-
-// Calibration operations
-export function getCalibration(): Calibration | null {
-  const stored = safeGetItem(STORAGE_KEYS.calibration);
-  if (!stored) {
-    return null;
-  }
-  try {
-    return JSON.parse(stored) as Calibration;
-  } catch (error) {
-    console.warn("Failed to parse calibration:", error);
-    return null;
-  }
-}
-
-export function setCalibration(calibration: Calibration): boolean {
-  try {
-    const json = JSON.stringify(calibration);
-    return safeSetItem(STORAGE_KEYS.calibration, json);
-  } catch (error) {
-    console.warn("Failed to serialize calibration:", error);
-    return false;
-  }
-}
-
-export function isCalibrationCompleted(): boolean {
-  const calibration = getCalibration();
-  return calibration !== null && !calibration.skipped;
-}
-
-export function isCalibrationSkipped(): boolean {
-  const calibration = getCalibration();
-  return calibration !== null && calibration.skipped;
 }
 
 // Last active text operations

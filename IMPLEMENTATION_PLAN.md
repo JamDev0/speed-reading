@@ -1,10 +1,10 @@
 # Implementation Plan
 
-## Status: All Unit Tests Passing, E2E Verification Pending
-**Last Updated:** 2026-01-26 - Tag 0.0.59 created: All 284 unit tests passing, Unicode tokenization implemented, build successful, typecheck ✅, lint ✅
+## Status: All Unit Tests Passing, Calibration Removed from v1
+**Last Updated:** 2026-01-26 - Tag 0.0.60 created: All 278 unit tests passing (calibration removed), build successful, typecheck ✅, lint ✅
 **Branch:** `feature/v1-polish`
-**Current Tag:** 0.0.59 (all 284 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
-**Previous Tag:** 0.0.58
+**Current Tag:** 0.0.60 (all 278 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
+**Previous Tag:** 0.0.59
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -18,6 +18,7 @@ New polish requirements (plan only, no code changes yet):
 - Add visual cues for punctuation (subtle, non-distracting).
 - Handle special characters/Unicode safely in tokenization + display.
 - Disable/annotate haptics options when browser lacks vibration support.
+- Calibration is removed from v1; any existing implementation must be undone and the spec will be rethought.
 
 Findings vs spec/code (confirmed in `src/*`):
 - **Auto-save reading position** is partial: `saveReadingPosition()` is only called on initial text load in `TextInput.tsx`. There is no ongoing save during playback and no auto-restore of the last active text on refresh.
@@ -77,21 +78,31 @@ Planned tasks (post-decision):
    - Added comprehensive tests for haptics unsupported state (5 new tests)
    - All 253 tests passing, typecheck ✅, lint ✅, build ✅
    - Tag 0.0.56 created
+7. Remove calibration from v1 (undo implementation, tests, and E2E coverage; update onboarding flow accordingly). ✅ COMPLETE - 2026-01-26
+   - Deleted `src/components/Calibration.tsx` component file
+   - Removed calibration imports and usage from `src/app/page.tsx`
+   - Removed calibration storage functions (`getCalibration`, `setCalibration`, `isCalibrationCompleted`, `isCalibrationSkipped`) and `Calibration` type from `src/lib/storage.ts`
+   - Removed calibration storage key from `src/lib/constants.ts`
+   - Removed calibration tests (6 tests) from `src/lib/storage.test.ts`
+   - Updated `e2e/helpers.ts` to remove calibration dismissal logic
+   - Updated all E2E test files to remove calibration localStorage references and comments
+   - Removed calibration comment from `src/components/Onboarding.tsx`
+   - All 278 tests passing (removed 6 calibration tests), typecheck ✅, lint ✅, build ✅
 
 ### Codebase Analysis Summary (2026-01-26)
 
 **Test Status:**
-- ✅ Unit Tests: 284 passing, 0 skipped (added 7 new tests for Unicode tokenization)
+- ✅ Unit Tests: 278 passing, 0 skipped (removed 6 calibration tests)
 - ⏳ E2E Tests: All fixes implemented, verification pending (requires dev server + `npm run test:e2e`)
 - ✅ Build Status: Passing (typecheck ✅, lint ✅, build ✅)
 
 **Spec Compliance:**
 - ✅ All MVP features implemented per `specs/speed-reading-webapp-spec.md`
-- ✅ Calibration flow implemented per `specs/calibration.md`
+- ✅ Calibration removed from v1 per spec (deferred for future version)
 - ✅ All acceptance criteria met (Section 14)
 
 **Implementation Completeness:**
-- ✅ **Core Features:** RSVP playback, press-to-play gestures, scrubbing, context peek, settings, stats, bookmarks, history, onboarding, calibration
+- ✅ **Core Features:** RSVP playback, press-to-play gestures, scrubbing, context peek, settings, stats, bookmarks, history, onboarding
 - ✅ **UX Refinements:** Red middle-letter fixation, context overlay word highlighting, scrub smoothing with acceleration, sentence-boundary haptic ticks
 - ✅ **Technical:** Web Worker tokenization, rAF-based RSVP loop, localStorage persistence, gesture handling with @use-gesture/react
 

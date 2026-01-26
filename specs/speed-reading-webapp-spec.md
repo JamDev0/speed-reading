@@ -87,7 +87,7 @@ Non-negotiables:
   - Press-and-hold then drag to scrub (enter scrubbing state).
   - Open settings and adjust WPM.
 - Subtle tips on subvocalization reduction appear in onboarding copy.
-- Calibration follows onboarding (see `specs/calibration.md`).
+- Calibration is deferred for v1 and will be rethought; any existing implementation should be removed.
 
 ### Privacy/Monetization
 - Fully local. No tracking/analytics.
@@ -103,6 +103,7 @@ Non-negotiables:
 - Detailed analytics beyond basic stats.
 - Desktop-first UI (mobile-first only).
 - Screen-reader friendly chrome (v1.1+).
+- Calibration flow (deferred; existing implementation must be undone).
 
 ---
 

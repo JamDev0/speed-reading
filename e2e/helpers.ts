@@ -1,7 +1,7 @@
 import { Page, expect } from "@playwright/test";
 
 /**
- * Helper function to dismiss onboarding and calibration if they appear
+ * Helper function to dismiss onboarding if it appears
  * This ensures tests start with a clean state
  */
 export async function dismissOnboardingAndCalibration(page: Page) {
@@ -20,27 +20,6 @@ export async function dismissOnboardingAndCalibration(page: Page) {
     await onboarding.waitFor({ state: "hidden", timeout: 5000 });
   } catch (e) {
     // Onboarding didn't appear or already dismissed, continue
-  }
-  
-  // Handle calibration if it appears (after onboarding)
-  const calibration = page.locator('[data-testid="calibration"]');
-  try {
-    await calibration.waitFor({ state: "visible", timeout: 3000 });
-    // Calibration is visible, skip it
-    const skipButton = page.locator('button:has-text("Skip"), button[aria-label*="skip" i]');
-    const skipButtonCount = await skipButton.count();
-    if (skipButtonCount > 0) {
-      await skipButton.first().waitFor({ state: "visible", timeout: 2000 });
-      await skipButton.first().click();
-      // Wait for calibration to be fully dismissed
-      await calibration.waitFor({ state: "hidden", timeout: 5000 });
-    } else {
-      // If no skip button, calibration might be in a state where we need to complete it
-      // For tests, we'll just wait a bit and check if it's still there
-      await page.waitForTimeout(1000);
-    }
-  } catch (e) {
-    // Calibration didn't appear or already dismissed, continue
   }
 }
 

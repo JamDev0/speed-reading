@@ -7,16 +7,15 @@ test.describe("Settings", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
     
-    // Clear onboarding and calibration status to ensure consistent test state
+    // Clear onboarding status to ensure consistent test state
     await page.evaluate(() => {
       localStorage.removeItem("speed-reading-onboarding-completed");
-      localStorage.removeItem("speed-reading-calibration");
     });
     
     // Reload to apply the change
     await page.reload();
     
-    // Dismiss onboarding and calibration if they appear
+    // Dismiss onboarding if it appears
     await dismissOnboardingAndCalibration(page);
     
     // Load text and wait for reader
@@ -84,7 +83,7 @@ test.describe("Settings", () => {
     // Reload page
     await page.reload();
     
-    // Wait for page to load and dismiss any onboarding/calibration
+    // Wait for page to load and dismiss any onboarding
     await page.waitForLoadState("domcontentloaded");
     await dismissOnboardingAndCalibration(page);
 

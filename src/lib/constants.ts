@@ -44,7 +44,6 @@ export const STORAGE_KEYS = {
   bookmarks: "speed-reading-bookmarks",
   readingPositions: "speed-reading-positions",
   onboardingCompleted: "speed-reading-onboarding-completed",
-  calibration: "speed-reading-calibration",
   lastActiveTextId: "speed-reading-last-active-text-id",
 } as const;
 

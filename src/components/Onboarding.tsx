@@ -154,7 +154,6 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     }
     console.log('[Onboarding] Setting onboarding completed and calling onComplete');
     setOnboardingCompleted(true);
-    // Note: Calibration will be shown by parent component after onboarding completes
     onComplete();
   }, [hasLoadedSampleText, text.raw, setText, onComplete]);
 

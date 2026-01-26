@@ -8,7 +8,6 @@ test.describe("Onboarding Flow", () => {
     // Clear onboarding status with correct key names (matching constants.ts STORAGE_KEYS)
     await page.evaluate(() => {
       localStorage.removeItem("speed-reading-onboarding-completed");
-      localStorage.removeItem("speed-reading-calibration");
     });
     
     // Reload to apply cleared state

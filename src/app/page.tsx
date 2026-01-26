@@ -13,7 +13,6 @@ import { SettingsSheet } from "@/components/SettingsSheet";
 import { History } from "@/components/History";
 import { Bookmarks } from "@/components/Bookmarks";
 import { Onboarding, useShouldShowOnboarding } from "@/components/Onboarding";
-import { Calibration, useShouldShowCalibration } from "@/components/Calibration";
 import { Toast } from "@/components/Toast";
 import {
   getLastActiveTextId,
@@ -31,8 +30,6 @@ export default function Home() {
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
   const shouldShowOnboarding = useShouldShowOnboarding();
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
-  const shouldShowCalibration = useShouldShowCalibration();
-  const [showCalibration, setShowCalibration] = useState(false);
   const [showResumedToast, setShowResumedToast] = useState(false);
   const { tokenize, result } = useWorker();
   const hasRestoredRef = useRef(false);
@@ -49,13 +46,6 @@ export default function Home() {
       }
     }
   }, [shouldShowOnboarding, showOnboarding]);
-  
-  // Show calibration after onboarding completes
-  useEffect(() => {
-    if (!showOnboarding && shouldShowCalibration) {
-      setShowCalibration(true);
-    }
-  }, [showOnboarding, shouldShowCalibration]);
 
   // Auto-restore last active text on mount (only once)
   useEffect(() => {
@@ -260,13 +250,6 @@ export default function Home() {
         <Onboarding
           onComplete={() => setShowOnboarding(false)}
           isSettingsOpen={isSettingsOpen}
-        />
-      )}
-
-      {/* Calibration */}
-      {showCalibration && (
-        <Calibration
-          onComplete={() => setShowCalibration(false)}
         />
       )}
 

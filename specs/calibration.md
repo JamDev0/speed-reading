@@ -1,5 +1,8 @@
 ## Calibration Spec (Comprehension-Based)
 
+Status: Deferred for v1. This spec will be rethought. Any existing implementation
+should be removed from the v1 scope.
+
 This calibration flow determines a comfortable WPM using a short comprehension
 test. It is part of onboarding and should be fully local (no network calls).
 
