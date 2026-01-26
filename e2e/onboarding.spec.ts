@@ -2,12 +2,17 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Onboarding Flow", () => {
   test.beforeEach(async ({ page }) => {
-    // Clear onboarding status
+    // Navigate to page FIRST before accessing localStorage
+    await page.goto("/");
+    
+    // Clear onboarding status with correct key names (matching constants.ts STORAGE_KEYS)
     await page.evaluate(() => {
-      localStorage.removeItem("onboarding_completed");
-      localStorage.removeItem("calibration_completed");
-      localStorage.removeItem("calibration_skipped");
+      localStorage.removeItem("speed-reading-onboarding-completed");
+      localStorage.removeItem("speed-reading-calibration");
     });
+    
+    // Reload to apply cleared state
+    await page.reload();
   });
 
   test("should show onboarding on first visit", async ({ page }) => {
@@ -42,7 +47,7 @@ test.describe("Onboarding Flow", () => {
     
     // Verify onboarding is marked as completed
     const completed = await page.evaluate(() => {
-      return localStorage.getItem("onboarding_completed") === "true";
+      return localStorage.getItem("speed-reading-onboarding-completed") === "true";
     });
     expect(completed).toBe(true);
   });
@@ -115,7 +120,7 @@ test.describe("Onboarding Flow", () => {
     
     // Verify onboarding is marked as completed
     const completed = await page.evaluate(() => {
-      return localStorage.getItem("onboarding_completed") === "true";
+      return localStorage.getItem("speed-reading-onboarding-completed") === "true";
     });
     expect(completed).toBe(true);
   });

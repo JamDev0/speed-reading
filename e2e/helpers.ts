@@ -59,10 +59,15 @@ export async function loadTextAndWaitForReader(page: Page, text: string) {
   // Wait for text input to be visible
   await waitForTextInput(page);
   
-  // Fill and submit text
+  // Fill text in the textarea
   const textarea = page.locator('[data-testid="text-input"], textarea').first();
   await textarea.fill(text);
-  await textarea.press("Enter");
+  
+  // Click the "Start Reading" button to submit the form
+  // Note: Enter in textarea creates a newline, doesn't submit the form
+  const submitButton = page.locator('button:has-text("Start Reading")');
+  await expect(submitButton).toBeVisible({ timeout: 5000 });
+  await submitButton.click();
   
   // Wait for tokenization to complete and reader to appear
   // Increased timeout to account for Web Worker tokenization
