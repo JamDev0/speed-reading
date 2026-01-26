@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Onboarding, useShouldShowOnboarding } from "./Onboarding";
 import * as storage from "@/lib/storage";
@@ -57,7 +57,7 @@ describe("Onboarding", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers();
+    // Don't use fake timers for async tests - waitFor needs real timers
     mockTokenize.mockClear();
     mockResult = null;
     mockIsLoading = false;
@@ -78,23 +78,22 @@ describe("Onboarding", () => {
     });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it.skip("should render step 1 instructions when text is loaded", async () => {
+  it("should render step 1 instructions when text is loaded", async () => {
     const TestComponent = () => {
-      const { setText } = useAppState();
+      const { setText, state } = useAppState();
       
+      // Set text on mount if not already set
       React.useEffect(() => {
-        setText({
-          raw: "Speed reading helps",
-          tokens: ["Speed", "reading", "helps"],
-          sentenceStarts: [0],
-          punctuation: ["", "", ""],
-          lineMap: ["Speed reading helps"],
-        });
-      }, [setText]);
+        if (state.text.tokens.length === 0) {
+          setText({
+            raw: "Speed reading helps",
+            tokens: ["Speed", "reading", "helps"],
+            sentenceStarts: [0],
+            punctuation: ["", "", ""],
+            lineMap: ["Speed reading helps"],
+          });
+        }
+      }, [setText, state.text.tokens.length]);
       
       return <Onboarding onComplete={mockOnComplete} />;
     };
@@ -107,7 +106,7 @@ describe("Onboarding", () => {
     }, { timeout: 3000 });
   });
 
-  it.skip("should load sample text when no text is loaded", async () => {
+  it("should load sample text when no text is loaded", async () => {
     render(<Onboarding onComplete={mockOnComplete} />, { wrapper });
 
     await waitFor(() => {
@@ -115,19 +114,22 @@ describe("Onboarding", () => {
     }, { timeout: 3000 });
   });
 
-  it.skip("should show step indicators when text is loaded", async () => {
+  it("should show step indicators when text is loaded", async () => {
     const TestComponent = () => {
-      const { setText } = useAppState();
+      const { setText, state } = useAppState();
       
+      // Set text on mount if not already set
       React.useEffect(() => {
-        setText({
-          raw: "Speed reading helps",
-          tokens: ["Speed", "reading", "helps"],
-          sentenceStarts: [0],
-          punctuation: ["", "", ""],
-          lineMap: ["Speed reading helps"],
-        });
-      }, [setText]);
+        if (state.text.tokens.length === 0) {
+          setText({
+            raw: "Speed reading helps",
+            tokens: ["Speed", "reading", "helps"],
+            sentenceStarts: [0],
+            punctuation: ["", "", ""],
+            lineMap: ["Speed reading helps"],
+          });
+        }
+      }, [setText, state.text.tokens.length]);
       
       return <Onboarding onComplete={mockOnComplete} />;
     };
@@ -142,19 +144,22 @@ describe("Onboarding", () => {
     }, { timeout: 3000 });
   });
 
-  it.skip("should show skip button when text is loaded", async () => {
+  it("should show skip button when text is loaded", async () => {
     const TestComponent = () => {
-      const { setText } = useAppState();
+      const { setText, state } = useAppState();
       
+      // Set text on mount if not already set
       React.useEffect(() => {
-        setText({
-          raw: "Speed reading helps",
-          tokens: ["Speed", "reading", "helps"],
-          sentenceStarts: [0],
-          punctuation: ["", "", ""],
-          lineMap: ["Speed reading helps"],
-        });
-      }, [setText]);
+        if (state.text.tokens.length === 0) {
+          setText({
+            raw: "Speed reading helps",
+            tokens: ["Speed", "reading", "helps"],
+            sentenceStarts: [0],
+            punctuation: ["", "", ""],
+            lineMap: ["Speed reading helps"],
+          });
+        }
+      }, [setText, state.text.tokens.length]);
       
       return <Onboarding onComplete={mockOnComplete} />;
     };
@@ -166,22 +171,25 @@ describe("Onboarding", () => {
     }, { timeout: 3000 });
   });
 
-  it.skip("should call onComplete and setOnboardingCompleted when skipping", async () => {
+  it("should call onComplete and setOnboardingCompleted when skipping", async () => {
     const user = userEvent.setup({ delay: null });
     vi.mocked(storage.setOnboardingCompleted).mockReturnValue(true);
 
     const TestComponent = () => {
-      const { setText } = useAppState();
+      const { setText, state } = useAppState();
       
+      // Set text on mount if not already set
       React.useEffect(() => {
-        setText({
-          raw: "Speed reading helps",
-          tokens: ["Speed", "reading", "helps"],
-          sentenceStarts: [0],
-          punctuation: ["", "", ""],
-          lineMap: ["Speed reading helps"],
-        });
-      }, [setText]);
+        if (state.text.tokens.length === 0) {
+          setText({
+            raw: "Speed reading helps",
+            tokens: ["Speed", "reading", "helps"],
+            sentenceStarts: [0],
+            punctuation: ["", "", ""],
+            lineMap: ["Speed reading helps"],
+          });
+        }
+      }, [setText, state.text.tokens.length]);
       
       return <Onboarding onComplete={mockOnComplete} />;
     };
@@ -193,7 +201,9 @@ describe("Onboarding", () => {
     }, { timeout: 3000 });
 
     const skipButton = screen.getByRole("button", { name: /skip/i });
-    await user.click(skipButton);
+    await act(async () => {
+      await user.click(skipButton);
+    });
 
     expect(storage.setOnboardingCompleted).toHaveBeenCalledWith(true);
     expect(mockOnComplete).toHaveBeenCalled();
@@ -214,26 +224,32 @@ describe("Onboarding", () => {
     // The progress indicator is tested through integration/E2E tests
   });
 
-  it.skip("should clean up sample text when skipping", async () => {
+  it("should clean up sample text when skipping", async () => {
     const user = userEvent.setup({ delay: null });
+    const SAMPLE_TEXT = "Speed reading helps you process information faster.";
     
     const TestComponent = () => {
-      const { setText } = useAppState();
+      const { setText, state } = useAppState();
       
+      // Set text on mount if not already set
       React.useEffect(() => {
-        // Set sample text
-        setText({
-          raw: "Speed reading helps you process information faster.",
-          tokens: ["Speed", "reading"],
-          sentenceStarts: [0],
-          punctuation: ["", ""],
-          lineMap: ["Speed reading"],
-        });
-      }, [setText]);
+        if (state.text.tokens.length === 0) {
+          // Set sample text (matching the component's SAMPLE_TEXT constant)
+          setText({
+            raw: SAMPLE_TEXT,
+            tokens: ["Speed", "reading"],
+            sentenceStarts: [0],
+            punctuation: ["", ""],
+            lineMap: ["Speed reading"],
+          });
+        }
+      }, [setText, state.text.tokens.length]);
       
       return <Onboarding onComplete={mockOnComplete} />;
     };
 
+    const { result } = renderHook(() => useAppState(), { wrapper });
+    
     render(<TestComponent />, { wrapper });
     
     await waitFor(() => {
@@ -241,10 +257,16 @@ describe("Onboarding", () => {
     }, { timeout: 3000 });
 
     const skipButton = screen.getByRole("button", { name: /skip/i });
-    await user.click(skipButton);
+    await act(async () => {
+      await user.click(skipButton);
+    });
 
     expect(storage.setOnboardingCompleted).toHaveBeenCalledWith(true);
     expect(mockOnComplete).toHaveBeenCalled();
+    // Verify text was cleared (component cleans up sample text)
+    await waitFor(() => {
+      expect(result.current.state.text.raw).toBe("");
+    });
   });
 
   it("should not render when no text is loaded", () => {

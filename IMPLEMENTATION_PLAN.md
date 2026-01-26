@@ -1,10 +1,10 @@
 # Implementation Plan
 
 ## Status: E2E Fix In Progress
-**Last Updated:** 2026-01-26 - Tasks 1-3 implemented: onboarding card collapsible state, storage key fixes, Mobile Safari clipboard fix
+**Last Updated:** 2026-01-26 - Tasks 1-4 implemented: onboarding card collapsible state, storage key fixes, Mobile Safari clipboard fix, re-enabled skipped unit tests
 **Branch:** `feature/e2e-fix-and-polish`
-**Current Tag:** 0.0.50 (all unit tests passing, build successful, Tasks 1-3 complete)
-**Previous Tag:** 0.0.49
+**Current Tag:** 0.0.51 (all 248 unit tests passing, 0 skipped, build successful, Tasks 1-4 complete)
+**Previous Tag:** 0.0.50
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -14,8 +14,8 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 ### Codebase Analysis Summary (2026-01-26)
 
 **Test Status:**
-- ✅ Unit Tests: 242 passing, 6 skipped (Onboarding.test.tsx - async tokenization complexity)
-- ❌ E2E Tests: 4 failing (onboarding.spec.ts: 3 failures, stats.spec.ts: 1 failure)
+- ✅ Unit Tests: 248 passing, 0 skipped (all previously skipped Onboarding tests re-enabled and fixed)
+- ❌ E2E Tests: 4 failing (onboarding.spec.ts: 3 failures, stats.spec.ts: 1 failure) - pending verification after Tasks 1-3 fixes
 - ✅ Build Status: Passing (typecheck ✅, lint ✅, build ✅)
 
 **Spec Compliance:**
@@ -149,7 +149,10 @@ These refinements extend the interaction/visual polish and should be treated as 
   - Test handles unsupported browsers gracefully
 
 **Remaining Work:**
-- ⏳ **Task 4**: Re-enable 6 skipped unit tests in `Onboarding.test.tsx` (requires async mocking improvements)
+- ✅ **Task 4**: Re-enable 6 skipped unit tests in `Onboarding.test.tsx` (COMPLETE - 2026-01-26)
+  - ✅ Fixed async state update handling by removing fake timers that interfered with `waitFor`
+  - ✅ Updated tests to use `useEffect` with proper state checks to set text before component renders
+  - ✅ All 6 previously skipped tests now passing (248 total tests passing, 0 skipped)
 - ⏳ **E2E Verification**: Run E2E tests to verify Tasks 1-3 fix the failing tests
 
 **E2E Test Failures Investigated:**
@@ -212,10 +215,11 @@ These refinements extend the interaction/visual polish and should be treated as 
    - ✅ Test handles Mobile Safari gracefully with annotation
    - ✅ Prevents test crash on unsupported browsers
 
-4. **Task 4: Re-enable Skipped Unit Tests** (PENDING - Test coverage improvement)
-   - Improve test coverage for onboarding component
-   - Requires async handling improvements
-   - Can be done after E2E fixes
+4. ✅ **Task 4: Re-enable Skipped Unit Tests** (COMPLETE - 2026-01-26)
+   - ✅ Fixed async state update handling by removing fake timers that interfered with `waitFor`
+   - ✅ Updated tests to use `useEffect` with proper state checks to set text before component renders
+   - ✅ All 6 previously skipped tests now passing (248 total tests passing, 0 skipped)
+   - ✅ Test coverage improved for onboarding component
 
 **Estimated Effort:**
 - Task 1: ~2-3 hours (state machine + styling + testing)
