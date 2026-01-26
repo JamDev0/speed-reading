@@ -49,8 +49,9 @@ const STEP_DESCRIPTIONS = {
 
 export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingProps) {
   const { state, setText } = useAppState();
-  const { playback, text } = state;
+  const { playback, text, prefs } = state;
   const { status, wpm } = playback;
+  const { thumbZonePct } = prefs;
   const { tokenize, result, isLoading } = useWorker();
   
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
@@ -309,8 +310,15 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
         className={`transition-all duration-150 ease-out ${
           isCollapsed
             ? "fixed top-4 left-1/2 -translate-x-1/2 p-0"
-            : "absolute bottom-0 left-0 right-0 p-6 pointer-events-none"
+            : "absolute left-0 right-0 p-6 pointer-events-none"
         }`}
+        style={
+          !isCollapsed
+            ? {
+                bottom: `calc(${thumbZonePct}% + 1rem)`, // Position above thumb zone with 1rem padding
+              }
+            : undefined
+        }
       >
         <div
           className={`bg-gray-900 rounded-lg border border-gray-800 transition-all duration-150 ease-out ${
