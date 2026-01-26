@@ -70,7 +70,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const step3InitialWpmSetRef = useRef<boolean>(false);
   const step3CompleteTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
-  const STEP2_REQUIRED_WORDS = 5; // Require scrubbing through at least 5 words
+  const STEP2_REQUIRED_WORDS = 15; // Require scrubbing through at least 5 words
 
   // Track WPM section position when settings are open in step 3
   useEffect(() => {
