@@ -1,10 +1,10 @@
 # Implementation Plan
 
 ## Status: All Unit Tests Passing, E2E Verification Pending
-**Last Updated:** 2026-01-26 - Tag 0.0.57 created: All 264 unit tests passing, build successful, typecheck ✅, lint ✅
+**Last Updated:** 2026-01-26 - Tag 0.0.58 created: All 277 unit tests passing, punctuation visual cues implemented, build successful, typecheck ✅, lint ✅
 **Branch:** `feature/v1-polish`
-**Current Tag:** 0.0.57 (all 264 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
-**Previous Tag:** 0.0.56
+**Current Tag:** 0.0.58 (all 277 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
+**Previous Tag:** 0.0.57
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -51,7 +51,14 @@ Planned tasks (post-decision):
    - Added comprehensive tests for sentence-fit functionality (11 new tests in `text.test.ts`)
    - All 264 tests passing, typecheck ✅, lint ✅, build ✅
    - Tag 0.0.57 created
-4. Add punctuation visual cues tied to tokenizer punctuation metadata (sign + progress ring).
+4. Add punctuation visual cues tied to tokenizer punctuation metadata (sign + progress ring). ✅ COMPLETE - 2026-01-26
+   - Created `PunctuationCue` component with circular progress ring showing pause length
+   - Integrated into `ReaderDisplay` component, positioned below main word display
+   - Ring fill calculated based on punctuation multiplier (comma: 40%, sentence: 75%, paragraph: 100%)
+   - Subtle design with opacity and positioning to avoid layout shifts
+   - Added `getPunctuationMultiplier()` helper function in `timing.ts`
+   - Added comprehensive tests (11 tests for PunctuationCue, 2 integration tests in ReaderDisplay)
+   - All 277 tests passing (added 13 new tests), typecheck ✅, lint ✅, build ✅
 5. Upgrade tokenizer to handle Unicode/special characters (Intl.Segmenter with fallback regex; preserve multi-punctuation).
 6. Surface haptics support status in Settings (disable options + user-facing notice). ✅ COMPLETE - 2026-01-26
    - Exported `isVibrationSupported` function from `useHaptics.ts`
@@ -65,7 +72,7 @@ Planned tasks (post-decision):
 ### Codebase Analysis Summary (2026-01-26)
 
 **Test Status:**
-- ✅ Unit Tests: 264 passing, 0 skipped (added 11 new tests for sentence-fit functionality)
+- ✅ Unit Tests: 277 passing, 0 skipped (added 13 new tests for punctuation visual cues)
 - ⏳ E2E Tests: All fixes implemented, verification pending (requires dev server + `npm run test:e2e`)
 - ✅ Build Status: Passing (typecheck ✅, lint ✅, build ✅)
 

@@ -23,7 +23,7 @@ export function calculateBaseInterval(wpm: number): number {
  * @param punctuation - Punctuation string (e.g., ",", ".", "?", "!", "\n")
  * @returns Punctuation type or null if not recognized
  */
-function getPunctuationType(punctuation: string): "comma" | "sentence" | "paragraph" | null {
+export function getPunctuationType(punctuation: string): "comma" | "sentence" | "paragraph" | null {
   if (!punctuation || punctuation.length === 0) {
     return null;
   }
@@ -44,6 +44,32 @@ function getPunctuationType(punctuation: string): "comma" | "sentence" | "paragr
   }
 
   return null;
+}
+
+/**
+ * Get punctuation multiplier for visual cue display
+ * @param punctuation - Punctuation string after the word
+ * @param punctuationPauseEnabled - Whether punctuation pauses are enabled
+ * @returns Multiplier value (1.0 if no punctuation or disabled)
+ */
+export function getPunctuationMultiplier(
+  punctuation: string,
+  punctuationPauseEnabled: boolean
+): number {
+  if (!punctuationPauseEnabled || !punctuation || punctuation.length === 0) {
+    return 1.0;
+  }
+
+  const punctType = getPunctuationType(punctuation);
+  if (punctType === "comma") {
+    return PUNCTUATION_MULTIPLIERS.comma;
+  } else if (punctType === "sentence") {
+    return PUNCTUATION_MULTIPLIERS.sentence;
+  } else if (punctType === "paragraph") {
+    return PUNCTUATION_MULTIPLIERS.paragraph;
+  }
+
+  return 1.0;
 }
 
 /**

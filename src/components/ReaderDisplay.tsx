@@ -21,16 +21,25 @@ import {
   splitSentenceIntoPhrases,
   checkTextFitsInLines,
 } from "@/lib/text";
+import { PunctuationCue } from "./PunctuationCue";
 
 export function ReaderDisplay() {
   const { state } = useAppState();
   const { text, position, playback } = state;
   const { tokens, sentenceStarts, punctuation } = text;
   const { wordIndex } = position;
-  const { chunkSize } = playback;
+  const { chunkSize, punctuationPauseEnabled, wpm, status } = playback;
   const textRef = useRef<HTMLParagraphElement>(null);
   const [fixationOffset, setFixationOffset] = useState(0);
   const [fontScale, setFontScale] = useState(1.0);
+  
+  // Get punctuation for current word
+  const currentPunctuation = useMemo(() => {
+    if (wordIndex >= 0 && wordIndex < punctuation.length) {
+      return punctuation[wordIndex] || "";
+    }
+    return "";
+  }, [wordIndex, punctuation]);
 
   // Get current word or chunk to display (with sentence-fit logic)
   const displayText = useMemo(() => {
@@ -339,6 +348,13 @@ export function ReaderDisplay() {
         >
           {renderDisplayText || "\u00A0"}
         </p>
+        {/* Punctuation visual cue */}
+        <PunctuationCue
+          punctuation={currentPunctuation}
+          wpm={wpm}
+          punctuationPauseEnabled={punctuationPauseEnabled}
+          isPlaying={status === "playing"}
+        />
       </div>
     </div>
   );
