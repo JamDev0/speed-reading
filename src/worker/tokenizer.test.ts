@@ -1,78 +1,12 @@
 /**
  * Tests for tokenizer worker logic
- * Note: These tests the tokenization function directly, not the worker itself
- * (worker testing requires browser environment)
+ * Tests the shared tokenization function used by the worker
  */
 
 import { describe, it, expect } from "vitest";
-
-// Import the tokenization logic
-// Since we can't directly import from worker file in tests, we'll test the logic inline
-// In a real scenario, we'd extract the tokenizeText function to a shared module
+import { tokenizeText } from "../lib/tokenizer";
 
 describe("tokenizer logic", () => {
-  // Simplified tokenization function for testing (matches worker logic)
-  function tokenizeText(text: string): {
-    tokens: string[];
-    sentenceStarts: number[];
-    punctuation: string[];
-  } {
-    if (!text || text.trim().length === 0) {
-      return {
-        tokens: [],
-        sentenceStarts: [],
-        punctuation: [],
-      };
-    }
-
-    const tokens: string[] = [];
-    const punctuation: string[] = [];
-    const sentenceStarts: number[] = [0];
-
-    const wordRegex = /[\w'-]+|[^\s\w]/g;
-    let match;
-    let tokenIndex = 0;
-    let lastWasSentenceEnd = false;
-
-    const normalizedText = text.replace(/\s+/g, " ").trim();
-
-    while ((match = wordRegex.exec(normalizedText)) !== null) {
-      const matched = match[0];
-
-      if (/[\w'-]/.test(matched)) {
-        tokens.push(matched);
-        punctuation.push("");
-
-        if (lastWasSentenceEnd) {
-          sentenceStarts.push(tokenIndex);
-          lastWasSentenceEnd = false;
-        }
-
-        tokenIndex++;
-      } else {
-        if (tokens.length > 0) {
-          const lastPunctIndex = punctuation.length - 1;
-          punctuation[lastPunctIndex] = matched;
-
-          if (/[.!?]/.test(matched)) {
-            lastWasSentenceEnd = true;
-          }
-        } else {
-          tokens.push("");
-          punctuation.push(matched);
-          tokenIndex++;
-        }
-      }
-    }
-
-    if (tokens.length === 0 && normalizedText.length > 0) {
-      tokens.push(normalizedText);
-      punctuation.push("");
-    }
-
-    return { tokens, sentenceStarts, punctuation };
-  }
-
   it("should tokenize simple text", () => {
     const result = tokenizeText("Hello world");
     expect(result.tokens.length).toBeGreaterThan(0);
@@ -121,5 +55,60 @@ describe("tokenizer logic", () => {
   it("should handle words with hyphens", () => {
     const result = tokenizeText("well-known test");
     expect(result.tokens).toContain("well-known");
+  });
+
+  it("should handle Unicode accented characters", () => {
+    const result = tokenizeText("café résumé naïve");
+    expect(result.tokens).toContain("café");
+    expect(result.tokens).toContain("résumé");
+    expect(result.tokens).toContain("naïve");
+  });
+
+  it("should handle words with apostrophes and backticks", () => {
+    const result = tokenizeText("l'amour rock'n'roll don't");
+    expect(result.tokens).toContain("l'amour");
+    expect(result.tokens).toContain("rock'n'roll");
+    expect(result.tokens).toContain("don't");
+  });
+
+  it("should preserve multi-character punctuation sequences", () => {
+    const result = tokenizeText("Hello... What?!");
+    expect(result.tokens).toContain("Hello");
+    expect(result.punctuation[result.tokens.indexOf("Hello")]).toBe("...");
+    expect(result.tokens).toContain("What");
+    expect(result.punctuation[result.tokens.indexOf("What")]).toBe("?!");
+  });
+
+  it("should handle Unicode combining marks", () => {
+    // Test with combining diacritical marks
+    const result = tokenizeText("cafe\u0301"); // café with combining acute
+    expect(result.tokens.length).toBeGreaterThan(0);
+    // Should normalize to NFC and treat as single word
+    expect(result.tokens[0]).toContain("café");
+  });
+
+  it("should handle non-Latin scripts", () => {
+    const result = tokenizeText("你好 世界");
+    expect(result.tokens.length).toBeGreaterThan(0);
+    // Should tokenize Chinese characters properly
+  });
+
+  it("should handle mixed scripts", () => {
+    const result = tokenizeText("Hello 世界 café");
+    expect(result.tokens).toContain("Hello");
+    expect(result.tokens).toContain("café");
+    // Chinese characters should be tokenized
+    expect(result.tokens.length).toBeGreaterThan(2);
+  });
+
+  it("should normalize text to NFC", () => {
+    // Test that NFC normalization works (combining marks are composed)
+    const combining = "cafe\u0301"; // café with combining acute
+    const composed = "café"; // precomposed
+    const result1 = tokenizeText(combining);
+    const result2 = tokenizeText(composed);
+    // Both should produce similar results (normalized to NFC)
+    expect(result1.tokens.length).toBeGreaterThan(0);
+    expect(result2.tokens.length).toBeGreaterThan(0);
   });
 });

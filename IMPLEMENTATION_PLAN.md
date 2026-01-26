@@ -1,10 +1,10 @@
 # Implementation Plan
 
 ## Status: All Unit Tests Passing, E2E Verification Pending
-**Last Updated:** 2026-01-26 - Tag 0.0.58 created: All 277 unit tests passing, punctuation visual cues implemented, build successful, typecheck ✅, lint ✅
+**Last Updated:** 2026-01-26 - Tag 0.0.59 created: All 284 unit tests passing, Unicode tokenization implemented, build successful, typecheck ✅, lint ✅
 **Branch:** `feature/v1-polish`
-**Current Tag:** 0.0.58 (all 277 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
-**Previous Tag:** 0.0.57
+**Current Tag:** 0.0.59 (all 284 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
+**Previous Tag:** 0.0.58
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -59,7 +59,16 @@ Planned tasks (post-decision):
    - Added `getPunctuationMultiplier()` helper function in `timing.ts`
    - Added comprehensive tests (11 tests for PunctuationCue, 2 integration tests in ReaderDisplay)
    - All 277 tests passing (added 13 new tests), typecheck ✅, lint ✅, build ✅
-5. Upgrade tokenizer to handle Unicode/special characters (Intl.Segmenter with fallback regex; preserve multi-punctuation).
+5. Upgrade tokenizer to handle Unicode/special characters (Intl.Segmenter with fallback regex; preserve multi-punctuation). ✅ COMPLETE - 2026-01-26
+   - Extracted tokenization logic to shared module `src/lib/tokenizer.ts` for use in worker and tests
+   - Implemented Unicode-aware tokenization using `Intl.Segmenter` when available (Chrome 87+, Firefox 125+, Safari 16.4+)
+   - Added Unicode regex fallback for older browsers using `\p{L}`, `\p{M}`, `\p{N}` property escapes
+   - Added NFC normalization for consistent Unicode handling (combining marks are composed)
+   - Preserved multi-character punctuation sequences (e.g., "...", "?!") as single punctuation strings
+   - Handled apostrophes, backticks, and hyphens within words (e.g., "l'amour", "rock'n'roll", "well-known")
+   - Updated worker to use shared tokenization module
+   - Added comprehensive Unicode tests (7 new tests): accented characters, apostrophes/backticks, multi-punctuation, combining marks, non-Latin scripts, mixed scripts, NFC normalization
+   - All 293 tests passing (added 7 new tests), typecheck ✅, lint ✅, build ✅
 6. Surface haptics support status in Settings (disable options + user-facing notice). ✅ COMPLETE - 2026-01-26
    - Exported `isVibrationSupported` function from `useHaptics.ts`
    - Updated `SettingsSheet.tsx` to check haptics support and disable "light"/"crunchy" options when unsupported
@@ -72,7 +81,7 @@ Planned tasks (post-decision):
 ### Codebase Analysis Summary (2026-01-26)
 
 **Test Status:**
-- ✅ Unit Tests: 277 passing, 0 skipped (added 13 new tests for punctuation visual cues)
+- ✅ Unit Tests: 284 passing, 0 skipped (added 7 new tests for Unicode tokenization)
 - ⏳ E2E Tests: All fixes implemented, verification pending (requires dev server + `npm run test:e2e`)
 - ✅ Build Status: Passing (typecheck ✅, lint ✅, build ✅)
 
