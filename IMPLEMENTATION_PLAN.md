@@ -1,21 +1,21 @@
 # Implementation Plan
 
-## Status: E2E Fix In Progress
-**Last Updated:** 2026-01-26 - Tasks 1-4 implemented: onboarding card collapsible state, storage key fixes, Mobile Safari clipboard fix, re-enabled skipped unit tests
+## Status: All Unit Tests Passing, E2E Verification Pending
+**Last Updated:** 2026-01-26 - All Tasks 1-5 complete: onboarding card collapsible state, storage key fixes, Mobile Safari clipboard fix, re-enabled skipped unit tests, fixed interval bug and pointer-events blocking
 **Branch:** `feature/e2e-fix-and-polish`
-**Current Tag:** 0.0.51 (all 248 unit tests passing, 0 skipped, build successful, Tasks 1-4 complete)
+**Current Tag:** 0.0.51 (all 248 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
 **Previous Tag:** 0.0.50
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
 ### Quick Summary
-**Progress: MVP complete, E2E fixes needed** | **MVP Status: Complete** | **Status: 4 E2E tests failing, 6 unit tests skipped - fixes planned (see 2026-01-26 section)**
+**Progress: MVP complete, all fixes implemented** | **MVP Status: Complete** | **Status: All 248 unit tests passing (0 skipped), build/lint/typecheck ✅, E2E verification pending**
 
 ### Codebase Analysis Summary (2026-01-26)
 
 **Test Status:**
 - ✅ Unit Tests: 248 passing, 0 skipped (all previously skipped Onboarding tests re-enabled and fixed)
-- ❌ E2E Tests: 4 failing (onboarding.spec.ts: 3 failures, stats.spec.ts: 1 failure) - pending verification after Tasks 1-3 fixes
+- ⏳ E2E Tests: All fixes implemented, verification pending (requires dev server + `npm run test:e2e`)
 - ✅ Build Status: Passing (typecheck ✅, lint ✅, build ✅)
 
 **Spec Compliance:**
@@ -28,11 +28,11 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 - ✅ **UX Refinements:** Red middle-letter fixation, context overlay word highlighting, scrub smoothing with acceleration, sentence-boundary haptic ticks
 - ✅ **Technical:** Web Worker tokenization, rAF-based RSVP loop, localStorage persistence, gesture handling with @use-gesture/react
 
-**Issues Identified:**
-1. ⚠️ **Onboarding card blocks ThumbZone** - Card wrapper (`Onboarding.tsx` line 281) has `pointer-events-auto` + `bottom-0`, intercepting gestures
-2. ⚠️ **E2E storage key mismatches** - 4 test files use incorrect localStorage keys (`onboarding_completed` vs `speed-reading-onboarding-completed`)
-3. ⚠️ **Mobile Safari clipboard permission** - `clipboard-write` permission not supported, test crashes
-4. ⚠️ **Skipped unit tests** - 6 tests in Onboarding.test.tsx skipped due to async tokenization complexity
+**Issues Resolved:**
+1. ✅ **Onboarding card blocks ThumbZone** - Fixed: Card now uses `pointer-events-none` on wrapper/inner card, only buttons have `pointer-events-auto`
+2. ✅ **E2E storage key mismatches** - Fixed: All 4 test files updated to use correct `STORAGE_KEYS` constants
+3. ✅ **Mobile Safari clipboard permission** - Fixed: Added try-catch wrapper to handle unsupported browsers gracefully
+4. ✅ **Skipped unit tests** - Fixed: All 6 previously skipped tests re-enabled and passing
 
 **No Missing Functionality Found:**
 - ✅ Sentence boundary haptic ticks: Implemented in `useGestures.ts` (lines 238-265)
@@ -158,46 +158,31 @@ These refinements extend the interaction/visual polish and should be treated as 
   - ✅ Fixed pointer-events blocking - expanded onboarding card now has `pointer-events-none` on wrapper and inner card, only buttons have `pointer-events-auto`
   - ✅ Improved E2E test timing - added proper waits for state updates and step initialization
   - ✅ Fixed stats test - added force click and better waits for settings sheet
-- ⏳ **E2E Verification**: Run full E2E test suite to verify all fixes
+- ⏳ **E2E Verification**: Run full E2E test suite to verify all fixes (requires dev server: `npm run dev` + `npm run test:e2e` in separate terminals)
 
-**E2E Test Failures Investigated:**
-```
-4 failed tests:
-- [chromium] onboarding.spec.ts:55 - "should complete onboarding flow through all steps"
-- [Mobile Chrome] onboarding.spec.ts:55 - same test
-- [Mobile Safari] onboarding.spec.ts:55 - same test
-- [Mobile Safari] stats.spec.ts:44 - "should export stats to clipboard"
-```
+**E2E Test Fixes Implemented (All Complete):**
 
-**Root Cause Analysis:**
+All identified issues have been fixed:
 
-1. **Onboarding Step 2 Never Appears (3 failures)**
-   - **Root Cause:** Multiple issues:
-     - The onboarding instruction card had `pointer-events-auto` on inner card, blocking thumb zone gestures
-     - Interval bug: step 1 completion interval was being set multiple times without clearing previous interval
-     - Timing issues: test wasn't waiting properly for state updates
-   - **Impact:** When E2E test tries to interact with ThumbZone, gestures are intercepted by onboarding card. Also, step 1 completion interval wasn't working correctly.
-   - **Fix:** 
-     - Fixed pointer-events: expanded card wrapper and inner card now have `pointer-events-none`, only Skip buttons have `pointer-events-auto`
-     - Fixed interval bug: clear existing interval before setting new one
-     - Improved test timing: added proper waits and better selectors
+1. ✅ **Onboarding Step 2 Never Appears** - FIXED
+   - Fixed pointer-events: expanded card wrapper and inner card now have `pointer-events-none`, only Skip buttons have `pointer-events-auto`
+   - Fixed interval bug: clear existing interval before setting new one
+   - Improved test timing: added proper waits and better selectors
 
-2. **Mobile Safari Clipboard Permission (1 failure)**
-   - **Root Cause:** Mobile Safari doesn't recognize `clipboard-write` as a valid permission for `browserContext.grantPermissions()`.
-   - **Impact:** Test crashes with "Unknown permission: clipboard-write" error.
-   - **Fix:** Add try-catch fallback detection when permission grant fails.
+2. ✅ **Mobile Safari Clipboard Permission** - FIXED
+   - Added try-catch fallback detection when permission grant fails
+   - Test handles Mobile Safari gracefully with annotation
 
-3. **Storage Key Mismatch (discovered during investigation)**
-   - **Root Cause:** 4 E2E test files use wrong localStorage keys:
-     - Tests use: `onboarding_completed`, `calibration_completed`, `calibration_skipped`
-     - Correct keys from `STORAGE_KEYS`: `speed-reading-onboarding-completed`, `speed-reading-calibration`
-   - **Affected files:** `settings.spec.ts`, `scrubbing.spec.ts`, `navigation.spec.ts`, `stats.spec.ts`
-   - **Fix:** Replace all incorrect keys with correct STORAGE_KEYS values.
+3. ✅ **Storage Key Mismatch** - FIXED
+   - Updated all 4 E2E test files (`settings.spec.ts`, `scrubbing.spec.ts`, `navigation.spec.ts`, `stats.spec.ts`) to use correct `STORAGE_KEYS` constants
+   - All tests now use `speed-reading-onboarding-completed` and `speed-reading-calibration`
 
-4. **Skipped Unit Tests (discovered during investigation)**
-   - **Root Cause:** 6 tests in `Onboarding.test.tsx` are marked with `it.skip` due to async tokenization complexity.
-   - **Impact:** Reduced test coverage for onboarding component.
-   - **Fix:** Re-enable tests with proper async handling and mocking.
+4. ✅ **Skipped Unit Tests** - FIXED
+   - Re-enabled all 6 previously skipped tests in `Onboarding.test.tsx`
+   - Fixed async state update handling
+   - All 248 unit tests now passing (0 skipped)
+
+**E2E Verification Status:** All fixes implemented, verification pending (requires dev server: `npm run dev` + `npm run test:e2e` in separate terminals)
 
 ---
 
