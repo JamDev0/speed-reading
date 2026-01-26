@@ -3,7 +3,8 @@
 ## Status: E2E Fix In Progress
 **Last Updated:** 2026-01-26 - Tasks 1-3 implemented: onboarding card collapsible state, storage key fixes, Mobile Safari clipboard fix
 **Branch:** `feature/e2e-fix-and-polish`
-**Previous Tag:** 0.0.49 (all unit tests passing)
+**Current Tag:** 0.0.50 (all unit tests passing, build successful, Tasks 1-3 complete)
+**Previous Tag:** 0.0.49
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
