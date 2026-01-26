@@ -11,8 +11,9 @@ import { HAPTIC_PATTERNS, type HapticsOption } from "@/lib/constants";
 
 /**
  * Check if Vibration API is available in the current environment
+ * Exported for use in UI components to disable haptics options when unsupported
  */
-function isVibrationSupported(): boolean {
+export function isVibrationSupported(): boolean {
   return (
     typeof window !== "undefined" &&
     "navigator" in window &&

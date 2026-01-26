@@ -46,7 +46,13 @@ Planned tasks (post-decision):
 3. Implement sentence-fit strategy (phrase chunking to max lines; fallback auto-scale for oversized single words).
 4. Add punctuation visual cues tied to tokenizer punctuation metadata (sign + progress ring).
 5. Upgrade tokenizer to handle Unicode/special characters (Intl.Segmenter with fallback regex; preserve multi-punctuation).
-6. Surface haptics support status in Settings (disable options + user-facing notice).
+6. Surface haptics support status in Settings (disable options + user-facing notice). ✅ COMPLETE - 2026-01-26
+   - Exported `isVibrationSupported` function from `useHaptics.ts`
+   - Updated `SettingsSheet.tsx` to check haptics support and disable "light"/"crunchy" options when unsupported
+   - Added inline notice "Haptic feedback is not supported on this device." when unsupported
+   - Auto-sets haptics to "off" when unsupported and user has a different setting (via useEffect)
+   - Added comprehensive tests for haptics unsupported state
+   - All 248 tests passing, typecheck ✅, lint ✅
 
 ### Codebase Analysis Summary (2026-01-26)
 

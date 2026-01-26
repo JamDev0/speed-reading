@@ -16,7 +16,7 @@
 
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useAppState } from "@/contexts/AppStateContext";
 import {
   MIN_WPM,
@@ -34,6 +34,7 @@ import {
   type ChunkSize,
 } from "@/lib/constants";
 import { StatsDisplay } from "@/components/StatsDisplay";
+import { isVibrationSupported } from "@/hooks/useHaptics";
 
 interface SettingsSheetProps {
   isOpen: boolean;
@@ -43,6 +44,14 @@ interface SettingsSheetProps {
 export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
   const { state, updatePrefs } = useAppState();
   const { prefs, playback } = state;
+  const hapticsSupported = isVibrationSupported();
+
+  // Force haptics to "off" if unsupported and user has a different setting
+  useEffect(() => {
+    if (!hapticsSupported && prefs.haptics !== "off") {
+      updatePrefs({ haptics: "off" });
+    }
+  }, [hapticsSupported, prefs.haptics, updatePrefs]);
 
   // Handle WPM change
   const handleWpmChange = useCallback(
@@ -175,20 +184,32 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
             <label className="text-sm font-medium text-gray-300">
               Haptic Feedback
             </label>
+            {!hapticsSupported && (
+              <p className="text-xs text-gray-500" data-testid="haptics-unsupported-notice">
+                Haptic feedback is not supported on this device.
+              </p>
+            )}
             <div className="flex gap-2">
-              {HAPTICS_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  onClick={() => handleHapticsChange(option)}
-                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    prefs.haptics === option
-                      ? "bg-red-600 text-white"
-                      : "bg-gray-800 text-gray-300 hover:bg-gray-700"
-                  }`}
-                >
-                  {option.charAt(0).toUpperCase() + option.slice(1)}
-                </button>
-              ))}
+              {HAPTICS_OPTIONS.map((option) => {
+                const isDisabled = !hapticsSupported && option !== "off";
+                return (
+                  <button
+                    key={option}
+                    onClick={() => !isDisabled && handleHapticsChange(option)}
+                    disabled={isDisabled}
+                    className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      isDisabled
+                        ? "bg-gray-900 text-gray-600 cursor-not-allowed opacity-50"
+                        : prefs.haptics === option
+                        ? "bg-red-600 text-white"
+                        : "bg-gray-800 text-gray-300 hover:bg-gray-700"
+                    }`}
+                    aria-disabled={isDisabled}
+                  >
+                    {option.charAt(0).toUpperCase() + option.slice(1)}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
