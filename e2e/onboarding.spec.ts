@@ -98,6 +98,11 @@ test.describe("Onboarding Flow", () => {
     const contextOverlay = page.locator('[data-testid="context-overlay"]');
     await expect(contextOverlay).toBeVisible({ timeout: 1000 });
     
+    // Keep scrubbing for at least 1.5 seconds to complete step 2
+    // Continue dragging to maintain scrubbing state
+    await page.mouse.move(thumbZoneBox.x + thumbZoneBox.width / 2 + 100, thumbZoneBox.y + thumbZoneBox.height / 2);
+    await page.waitForTimeout(1600); // Wait for 1.5s scrubbing requirement + buffer
+    
     // Release to exit scrubbing
     await page.mouse.up();
     await page.waitForTimeout(300);

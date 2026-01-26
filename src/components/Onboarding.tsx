@@ -64,6 +64,8 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   
   const step1PlayDurationRef = useRef<number>(0);
   const step1CheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const step2ScrubStartTimeRef = useRef<number | null>(null);
+  const step2ScrubCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Track WPM section position when settings are open in step 3
   useEffect(() => {
@@ -200,17 +202,60 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     }
   }, [currentStep, status, isSettingsOpen]);
 
-  // Expand card when step changes
+  // Expand card when step changes and reset step-specific state
   useEffect(() => {
     setIsCollapsed(false);
+    
+    // Reset step 2 scrubbing state when leaving step 2
+    if (currentStep !== 2) {
+      step2ScrubStartTimeRef.current = null;
+      if (step2ScrubCheckIntervalRef.current) {
+        clearInterval(step2ScrubCheckIntervalRef.current);
+        step2ScrubCheckIntervalRef.current = null;
+      }
+    }
   }, [currentStep]);
 
-  // Step 2: Monitor scrubbing entry
+  // Step 2: Monitor scrubbing and require minimum duration (1.5 seconds)
   useEffect(() => {
-    if (currentStep === 2 && status === "scrubbing") {
-      // Step 2 complete - user entered scrubbing mode
-      setCurrentStep(3);
+    if (currentStep === 2) {
+      if (status === "scrubbing" && step2ScrubStartTimeRef.current === null) {
+        // Scrubbing just started - record start time
+        step2ScrubStartTimeRef.current = Date.now();
+        
+        // Start checking if user has scrubbed for minimum duration
+        step2ScrubCheckIntervalRef.current = setInterval(() => {
+          if (step2ScrubStartTimeRef.current !== null) {
+            const elapsed = Date.now() - step2ScrubStartTimeRef.current;
+            
+            // Require 1.5 seconds of scrubbing before advancing
+            if (elapsed >= 1500) {
+              // Step 2 complete - user has scrubbed for sufficient time
+              if (step2ScrubCheckIntervalRef.current) {
+                clearInterval(step2ScrubCheckIntervalRef.current);
+                step2ScrubCheckIntervalRef.current = null;
+              }
+              setCurrentStep(3);
+              step2ScrubStartTimeRef.current = null;
+            }
+          }
+        }, 100);
+      } else if (status !== "scrubbing" && step2ScrubStartTimeRef.current !== null) {
+        // User exited scrubbing before completing step - reset
+        step2ScrubStartTimeRef.current = null;
+        if (step2ScrubCheckIntervalRef.current) {
+          clearInterval(step2ScrubCheckIntervalRef.current);
+          step2ScrubCheckIntervalRef.current = null;
+        }
+      }
     }
+
+    return () => {
+      if (step2ScrubCheckIntervalRef.current) {
+        clearInterval(step2ScrubCheckIntervalRef.current);
+        step2ScrubCheckIntervalRef.current = null;
+      }
+    };
   }, [currentStep, status]);
 
   // Step 3: Monitor WPM adjustment
