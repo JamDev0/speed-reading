@@ -2,6 +2,10 @@
 
 Mobile-first RSVP (Rapid Serial Visual Presentation) speed-reading web application.
 
+**Version:** 1.0.0
+
+A distraction-free, gesture-controlled speed reading app optimized for mobile devices. Features RSVP word-by-word display, customizable reading speed, haptic feedback, and local-first data storage.
+
 ## Getting Started
 
 1. Install dependencies:
@@ -41,6 +45,20 @@ src/
 e2e/            # Playwright E2E tests
 specs/          # Application specifications
 ```
+
+## Features
+
+- **RSVP Reading** - Word-by-word rapid serial visual presentation
+- **Gesture Controls** - Press-and-hold playback, scrubbing, and navigation
+- **Customizable Speed** - Adjustable WPM (100-1000) with punctuation-aware timing
+- **Text Management** - History, bookmarks, and auto-resume functionality
+- **Local Stats** - Track reading time, words read, and average WPM
+- **Mobile-First** - Thumb-zone controls optimized for one-handed use
+- **Privacy-First** - All data stored locally, no tracking or analytics
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md) for version history and release notes.
 
 ## Implementation Status
 
