@@ -61,12 +61,13 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const [hasAdjustedWpm, setHasAdjustedWpm] = useState(false);
   const [wpmSectionRect, setWpmSectionRect] = useState<DOMRect | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [step2ScrubDuration, setStep2ScrubDuration] = useState<number>(0); // Use state to trigger re-renders
   
   const step1PlayDurationRef = useRef<number>(0);
   const step1CheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const step2ScrubStartTimeRef = useRef<number | null>(null);
   const step2ScrubCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const step2ScrubDurationRef = useRef<number>(0);
+  const step3InitialWpmSetRef = useRef<boolean>(false);
 
   // Track WPM section position when settings are open in step 3
   useEffect(() => {
@@ -117,12 +118,16 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
 
   // Track initial WPM when entering step 3 (capture baseline before any changes)
   useEffect(() => {
-    if (currentStep === 3 && !hasAdjustedWpm && initialWpm === 0) {
-      // Capture initial WPM when step 3 starts (only set once)
-      // This ensures we have the baseline before user opens settings and adjusts WPM
+    if (currentStep === 3 && !step3InitialWpmSetRef.current) {
+      // Capture initial WPM when step 3 starts (only set once, before user opens settings)
+      // This ensures we have the baseline before user adjusts WPM
       setInitialWpm(wpm);
+      step3InitialWpmSetRef.current = true;
+    } else if (currentStep !== 3) {
+      // Reset flag when leaving step 3
+      step3InitialWpmSetRef.current = false;
     }
-  }, [currentStep, hasAdjustedWpm, initialWpm, wpm]);
+  }, [currentStep, wpm]);
 
   const handleComplete = useCallback(() => {
     // Clean up sample text if it was loaded
@@ -212,11 +217,16 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     // Reset step 2 scrubbing state when leaving step 2
     if (currentStep !== 2) {
       step2ScrubStartTimeRef.current = null;
-      step2ScrubDurationRef.current = 0;
+      setStep2ScrubDuration(0);
       if (step2ScrubCheckIntervalRef.current) {
         clearInterval(step2ScrubCheckIntervalRef.current);
         step2ScrubCheckIntervalRef.current = null;
       }
+    }
+    
+    // Reset step 3 initial WPM flag when leaving step 3
+    if (currentStep !== 3) {
+      step3InitialWpmSetRef.current = false;
     }
   }, [currentStep]);
 
@@ -231,7 +241,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
         step2ScrubCheckIntervalRef.current = setInterval(() => {
           if (step2ScrubStartTimeRef.current !== null) {
             const elapsed = Date.now() - step2ScrubStartTimeRef.current;
-            step2ScrubDurationRef.current = elapsed;
+            setStep2ScrubDuration(elapsed); // Update state to trigger re-render
             
             // Require 1.5 seconds of scrubbing before advancing
             if (elapsed >= 1500) {
@@ -242,14 +252,14 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
               }
               setCurrentStep(3);
               step2ScrubStartTimeRef.current = null;
-              step2ScrubDurationRef.current = 0;
+              setStep2ScrubDuration(0);
             }
           }
         }, 100);
       } else if (status !== "scrubbing" && step2ScrubStartTimeRef.current !== null) {
         // User exited scrubbing before completing step - reset
         step2ScrubStartTimeRef.current = null;
-        step2ScrubDurationRef.current = 0;
+        setStep2ScrubDuration(0);
         if (step2ScrubCheckIntervalRef.current) {
           clearInterval(step2ScrubCheckIntervalRef.current);
           step2ScrubCheckIntervalRef.current = null;
@@ -267,13 +277,14 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
 
   // Step 3: Monitor WPM adjustment
   useEffect(() => {
+    // Only check if we're on step 3, settings are open, haven't adjusted yet, and have a baseline
     if (currentStep === 3 && isSettingsOpen && !hasAdjustedWpm && initialWpm > 0) {
-      // Check if WPM changed (use >= 1 to catch changes of exactly 1)
+      // Check if WPM changed from baseline (use >= 1 to catch changes of exactly 1)
       const wpmChanged = Math.abs(wpm - initialWpm) >= 1;
       
       if (wpmChanged) {
         setHasAdjustedWpm(true);
-        // Wait a moment then complete
+        // Wait a moment then complete to give user feedback
         const timeoutId = setTimeout(() => {
           handleComplete();
         }, 1000);
@@ -402,11 +413,11 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                     <div className="flex-1 bg-gray-800 rounded-full h-1.5 min-w-[60px]">
                       <div
                         className="bg-red-600 h-1.5 rounded-full transition-all duration-100"
-                        style={{ width: `${Math.min((step2ScrubDurationRef.current / 1500) * 100, 100)}%` }}
+                        style={{ width: `${Math.min((step2ScrubDuration / 1500) * 100, 100)}%` }}
                       />
                     </div>
                     <span className="text-gray-300 text-xs whitespace-nowrap">
-                      {Math.min(Math.round(step2ScrubDurationRef.current / 1000), 1.5).toFixed(1)}s / 1.5s
+                      {Math.min(step2ScrubDuration / 1000, 1.5).toFixed(1)}s / 1.5s
                     </span>
                   </div>
                 ) : currentStep === 2 ? (
@@ -479,11 +490,11 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                     <div className="w-full bg-gray-800 rounded-full h-2">
                       <div
                         className="bg-red-600 h-2 rounded-full transition-all duration-100"
-                        style={{ width: `${Math.min((step2ScrubDurationRef.current / 1500) * 100, 100)}%` }}
+                        style={{ width: `${Math.min((step2ScrubDuration / 1500) * 100, 100)}%` }}
                       />
                     </div>
                     <p className="text-gray-400 text-xs mt-2 text-center">
-                      {Math.min(step2ScrubDurationRef.current / 1000, 1.5).toFixed(1)}s / 1.5s
+                      {Math.min(step2ScrubDuration / 1000, 1.5).toFixed(1)}s / 1.5s
                     </p>
                   </div>
                 )}
