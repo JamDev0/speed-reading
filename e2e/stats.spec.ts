@@ -9,9 +9,8 @@ test.describe("Stats Export", () => {
     
     // Clear onboarding and calibration status to ensure consistent test state
     await page.evaluate(() => {
-      localStorage.removeItem("onboarding_completed");
-      localStorage.removeItem("calibration_completed");
-      localStorage.removeItem("calibration_skipped");
+      localStorage.removeItem("speed-reading-onboarding-completed");
+      localStorage.removeItem("speed-reading-calibration");
     });
     
     // Reload to apply the change
@@ -42,8 +41,17 @@ test.describe("Stats Export", () => {
   });
 
   test("should export stats to clipboard", async ({ page, context }) => {
-    // Grant clipboard permissions
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // Try to grant clipboard permissions (may fail on some browsers like Mobile Safari)
+    try {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    } catch (e) {
+      // Mobile Safari doesn't support clipboard-write permission
+      // Continue with test - clipboard API may still work or fail gracefully
+      test.info().annotations.push({
+        type: "note",
+        description: "Clipboard permissions not supported, testing without explicit grant"
+      });
+    }
 
     // Open settings
     const settingsButton = page.locator('button[aria-label="Open settings"]');

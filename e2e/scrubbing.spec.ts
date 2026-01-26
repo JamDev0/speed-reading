@@ -9,9 +9,8 @@ test.describe("Scrubbing Flow", () => {
     
     // Clear onboarding and calibration status to ensure consistent test state
     await page.evaluate(() => {
-      localStorage.removeItem("onboarding_completed");
-      localStorage.removeItem("calibration_completed");
-      localStorage.removeItem("calibration_skipped");
+      localStorage.removeItem("speed-reading-onboarding-completed");
+      localStorage.removeItem("speed-reading-calibration");
     });
     
     // Reload to apply the change

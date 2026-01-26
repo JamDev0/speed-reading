@@ -59,6 +59,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const [initialWpm, setInitialWpm] = useState<number>(wpm);
   const [hasAdjustedWpm, setHasAdjustedWpm] = useState(false);
   const [wpmSectionRect, setWpmSectionRect] = useState<DOMRect | null>(null);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   
   const step1PlayDurationRef = useRef<number>(0);
   const step1CheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -177,6 +178,26 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     };
   }, [currentStep, status, playStartTime]);
 
+  // Collapse card when user interacts (playing or settings open)
+  useEffect(() => {
+    if (currentStep === 1 || currentStep === 2) {
+      // Collapse when playback starts (after 160ms hold threshold)
+      if (status === "playing") {
+        setIsCollapsed(true);
+      }
+    } else if (currentStep === 3) {
+      // Collapse when settings opens
+      if (isSettingsOpen) {
+        setIsCollapsed(true);
+      }
+    }
+  }, [currentStep, status, isSettingsOpen]);
+
+  // Expand card when step changes
+  useEffect(() => {
+    setIsCollapsed(false);
+  }, [currentStep]);
+
   // Step 2: Monitor scrubbing entry
   useEffect(() => {
     if (currentStep === 2 && status === "scrubbing") {
@@ -278,83 +299,129 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
       )}
 
       {/* Step indicator and instructions */}
-      <div className="absolute bottom-0 left-0 right-0 p-6 pointer-events-auto">
-        <div className="bg-gray-900 rounded-lg p-6 max-w-md mx-auto border border-gray-800">
-          {/* Step indicator */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex gap-2">
-              {[1, 2, 3].map((step) => (
-                <div
-                  key={step}
-                  className={`h-2 rounded-full transition-all ${
-                    step === currentStep
-                      ? "bg-red-600 w-8"
-                      : typeof currentStep === "number" && step < currentStep
-                      ? "bg-green-600 w-2"
-                      : "bg-gray-700 w-2"
-                  }`}
-                />
-              ))}
-            </div>
-            <button
-              onClick={handleSkip}
-              className="text-gray-400 hover:text-gray-300 text-sm transition-colors"
-            >
-              Skip
-            </button>
-          </div>
-
-          {/* Step content */}
-          <div className="mb-4">
-            <h2 className="text-xl font-bold text-white mb-2">
-              {stepInfo.title}
-            </h2>
-            <p className="text-gray-300 text-sm">
-              {stepInfo.description}
-            </p>
-            
-            {/* Step 1 progress indicator */}
-            {currentStep === 1 && status === "playing" && playStartTime !== null && (
-              <div className="mt-4">
-                <div className="w-full bg-gray-800 rounded-full h-2">
-                  <div
-                    className="bg-red-600 h-2 rounded-full transition-all duration-100"
-                    style={{ width: `${Math.min((step1PlayDurationRef.current / 2000) * 100, 100)}%` }}
-                  />
-                </div>
-                <p className="text-gray-400 text-xs mt-2 text-center">
-                  {Math.min(Math.round(step1PlayDurationRef.current / 1000), 2)}s / 2s
-                </p>
+      <div
+        className={`transition-all duration-150 ease-out ${
+          isCollapsed
+            ? "fixed top-4 left-1/2 -translate-x-1/2 p-0"
+            : "absolute bottom-0 left-0 right-0 p-6"
+        }`}
+      >
+        <div
+          className={`bg-gray-900 rounded-lg border border-gray-800 transition-all duration-150 ease-out pointer-events-auto ${
+            isCollapsed
+              ? "max-w-[300px] px-3 py-2"
+              : "p-6 max-w-md mx-auto"
+          }`}
+        >
+          {isCollapsed ? (
+            // Collapsed: Compact toast layout
+            <div className="flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                {currentStep === 1 && status === "playing" && playStartTime !== null ? (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 bg-gray-800 rounded-full h-1.5 min-w-[60px]">
+                      <div
+                        className="bg-red-600 h-1.5 rounded-full transition-all duration-100"
+                        style={{ width: `${Math.min((step1PlayDurationRef.current / 2000) * 100, 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-gray-300 text-xs whitespace-nowrap">
+                      {Math.min(Math.round(step1PlayDurationRef.current / 1000), 2)}s / 2s
+                    </span>
+                  </div>
+                ) : currentStep === 2 ? (
+                  <p className="text-gray-300 text-sm truncate">Drag left/right to scrub</p>
+                ) : currentStep === 3 ? (
+                  <p className="text-gray-300 text-sm truncate">Adjust WPM slider</p>
+                ) : null}
               </div>
-            )}
-          </div>
+              <button
+                onClick={handleSkip}
+                className="text-gray-400 hover:text-gray-300 text-sm transition-colors whitespace-nowrap"
+              >
+                Skip
+              </button>
+            </div>
+          ) : (
+            // Expanded: Full card layout
+            <>
+              {/* Step indicator */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex gap-2">
+                  {[1, 2, 3].map((step) => (
+                    <div
+                      key={step}
+                      className={`h-2 rounded-full transition-all ${
+                        step === currentStep
+                          ? "bg-red-600 w-8"
+                          : typeof currentStep === "number" && step < currentStep
+                          ? "bg-green-600 w-2"
+                          : "bg-gray-700 w-2"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  onClick={handleSkip}
+                  className="text-gray-400 hover:text-gray-300 text-sm transition-colors"
+                >
+                  Skip
+                </button>
+              </div>
 
-          {/* Navigation */}
-          <div className="flex gap-3">
-            {typeof currentStep === "number" && currentStep > 1 && (
-              <button
-                onClick={() => {
-                  const prevStep = (currentStep - 1) as OnboardingStep;
-                  setCurrentStep(prevStep);
-                  setPlayStartTime(null);
-                  step1PlayDurationRef.current = 0;
-                  setHasAdjustedWpm(false);
-                }}
-                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors"
-              >
-                Previous
-              </button>
-            )}
-            <div className="flex-1" />
-            {currentStep === 3 && hasAdjustedWpm && (
-              <button
-                onClick={handleComplete}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
-              >
-                Complete
-              </button>
-            )}
-          </div>
+              {/* Step content */}
+              <div className="mb-4">
+                <h2 className="text-xl font-bold text-white mb-2">
+                  {stepInfo.title}
+                </h2>
+                <p className="text-gray-300 text-sm">
+                  {stepInfo.description}
+                </p>
+                
+                {/* Step 1 progress indicator */}
+                {currentStep === 1 && status === "playing" && playStartTime !== null && (
+                  <div className="mt-4">
+                    <div className="w-full bg-gray-800 rounded-full h-2">
+                      <div
+                        className="bg-red-600 h-2 rounded-full transition-all duration-100"
+                        style={{ width: `${Math.min((step1PlayDurationRef.current / 2000) * 100, 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-gray-400 text-xs mt-2 text-center">
+                      {Math.min(Math.round(step1PlayDurationRef.current / 1000), 2)}s / 2s
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Navigation */}
+              <div className="flex gap-3">
+                {typeof currentStep === "number" && currentStep > 1 && (
+                  <button
+                    onClick={() => {
+                      const prevStep = (currentStep - 1) as OnboardingStep;
+                      setCurrentStep(prevStep);
+                      setPlayStartTime(null);
+                      step1PlayDurationRef.current = 0;
+                      setHasAdjustedWpm(false);
+                    }}
+                    className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors"
+                  >
+                    Previous
+                  </button>
+                )}
+                <div className="flex-1" />
+                {currentStep === 3 && hasAdjustedWpm && (
+                  <button
+                    onClick={handleComplete}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
+                  >
+                    Complete
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
