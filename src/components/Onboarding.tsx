@@ -66,6 +66,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const step1CheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const step2ScrubStartTimeRef = useRef<number | null>(null);
   const step2ScrubCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const step2ScrubDurationRef = useRef<number>(0);
 
   // Track WPM section position when settings are open in step 3
   useEffect(() => {
@@ -209,6 +210,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     // Reset step 2 scrubbing state when leaving step 2
     if (currentStep !== 2) {
       step2ScrubStartTimeRef.current = null;
+      step2ScrubDurationRef.current = 0;
       if (step2ScrubCheckIntervalRef.current) {
         clearInterval(step2ScrubCheckIntervalRef.current);
         step2ScrubCheckIntervalRef.current = null;
@@ -227,6 +229,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
         step2ScrubCheckIntervalRef.current = setInterval(() => {
           if (step2ScrubStartTimeRef.current !== null) {
             const elapsed = Date.now() - step2ScrubStartTimeRef.current;
+            step2ScrubDurationRef.current = elapsed;
             
             // Require 1.5 seconds of scrubbing before advancing
             if (elapsed >= 1500) {
@@ -237,12 +240,14 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
               }
               setCurrentStep(3);
               step2ScrubStartTimeRef.current = null;
+              step2ScrubDurationRef.current = 0;
             }
           }
         }, 100);
       } else if (status !== "scrubbing" && step2ScrubStartTimeRef.current !== null) {
         // User exited scrubbing before completing step - reset
         step2ScrubStartTimeRef.current = null;
+        step2ScrubDurationRef.current = 0;
         if (step2ScrubCheckIntervalRef.current) {
           clearInterval(step2ScrubCheckIntervalRef.current);
           step2ScrubCheckIntervalRef.current = null;
@@ -388,6 +393,18 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                       {Math.min(Math.round(step1PlayDurationRef.current / 1000), 2)}s / 2s
                     </span>
                   </div>
+                ) : currentStep === 2 && status === "scrubbing" && step2ScrubStartTimeRef.current !== null ? (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 bg-gray-800 rounded-full h-1.5 min-w-[60px]">
+                      <div
+                        className="bg-red-600 h-1.5 rounded-full transition-all duration-100"
+                        style={{ width: `${Math.min((step2ScrubDurationRef.current / 1500) * 100, 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-gray-300 text-xs whitespace-nowrap">
+                      {Math.min(Math.round(step2ScrubDurationRef.current / 1000), 1.5).toFixed(1)}s / 1.5s
+                    </span>
+                  </div>
                 ) : currentStep === 2 ? (
                   <p className="text-gray-300 text-sm truncate">Drag left/right to scrub</p>
                 ) : currentStep === 3 ? (
@@ -448,6 +465,21 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                     </div>
                     <p className="text-gray-400 text-xs mt-2 text-center">
                       {Math.min(Math.round(step1PlayDurationRef.current / 1000), 2)}s / 2s
+                    </p>
+                  </div>
+                )}
+                
+                {/* Step 2 progress indicator */}
+                {currentStep === 2 && status === "scrubbing" && step2ScrubStartTimeRef.current !== null && (
+                  <div className="mt-4">
+                    <div className="w-full bg-gray-800 rounded-full h-2">
+                      <div
+                        className="bg-red-600 h-2 rounded-full transition-all duration-100"
+                        style={{ width: `${Math.min((step2ScrubDurationRef.current / 1500) * 100, 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-gray-400 text-xs mt-2 text-center">
+                      {Math.min(step2ScrubDurationRef.current / 1000, 1.5).toFixed(1)}s / 1.5s
                     </p>
                   </div>
                 )}
