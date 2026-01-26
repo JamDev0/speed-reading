@@ -132,7 +132,9 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
       // Reset flag when leaving step 3
       step3InitialWpmSetRef.current = false;
     }
-  }, [currentStep]); // Removed wpm dependency to avoid race conditions
+    // wpm intentionally omitted to avoid race conditions - we only want to capture it once when entering step 3
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep]);
 
   const handleComplete = useCallback(() => {
     console.log('[Onboarding] handleComplete called', {

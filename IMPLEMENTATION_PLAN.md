@@ -1,10 +1,10 @@
 # Implementation Plan
 
-## Status: All Unit Tests Passing, Calibration Removed from v1
-**Last Updated:** 2026-01-26 - Tag 0.0.60 created: All 278 unit tests passing (calibration removed), build successful, typecheck ✅, lint ✅
+## Status: All Unit Tests Passing, Lint Warning Fixed
+**Last Updated:** 2026-01-26 - Tag 0.0.61 created: All 278 unit tests passing, build successful, typecheck ✅, lint ✅ (fixed eslint warning in Onboarding.tsx)
 **Branch:** `feature/v1-polish`
-**Current Tag:** 0.0.60 (all 278 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
-**Previous Tag:** 0.0.59
+**Current Tag:** 0.0.61 (all 278 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
+**Previous Tag:** 0.0.60
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -88,6 +88,11 @@ Planned tasks (post-decision):
    - Updated all E2E test files to remove calibration localStorage references and comments
    - Removed calibration comment from `src/components/Onboarding.tsx`
    - All 278 tests passing (removed 6 calibration tests), typecheck ✅, lint ✅, build ✅
+8. Fix ESLint warning in Onboarding.tsx (missing dependency 'wpm' in useEffect). ✅ COMPLETE - 2026-01-26
+   - Added eslint-disable-next-line comment with explanation for intentionally omitting wpm dependency
+   - wpm is intentionally omitted to avoid race conditions - we only want to capture it once when entering step 3
+   - All 278 tests passing, typecheck ✅, lint ✅ (no warnings), build ✅
+   - Tag 0.0.61 created
 
 ### Codebase Analysis Summary (2026-01-26)
 
