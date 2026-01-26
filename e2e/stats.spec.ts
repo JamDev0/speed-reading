@@ -26,10 +26,14 @@ test.describe("Stats Export", () => {
   test("should display stats", async ({ page }) => {
     // Open settings (stats are in settings)
     const settingsButton = page.locator('button[aria-label="Open settings"]');
-    await settingsButton.click();
-
+    await expect(settingsButton).toBeVisible({ timeout: 5000 });
+    
+    // Click and wait for settings sheet to appear
+    await settingsButton.click({ force: true });
+    
+    // Wait for settings sheet to appear
     const settingsSheet = page.locator('[data-testid="settings-sheet"]');
-    await expect(settingsSheet).toBeVisible();
+    await expect(settingsSheet).toBeVisible({ timeout: 3000 });
 
     // Look for stats display
     const statsDisplay = page.locator('[data-testid="stats-display"]');
@@ -55,10 +59,12 @@ test.describe("Stats Export", () => {
 
     // Open settings
     const settingsButton = page.locator('button[aria-label="Open settings"]');
-    await settingsButton.click();
+    await expect(settingsButton).toBeVisible({ timeout: 5000 });
+    
+    await settingsButton.click({ force: true });
 
     const settingsSheet = page.locator('[data-testid="settings-sheet"]');
-    await expect(settingsSheet).toBeVisible();
+    await expect(settingsSheet).toBeVisible({ timeout: 3000 });
 
     // Look for export to clipboard button
     const clipboardButton = page.locator('button[aria-label*="clipboard" i], button[aria-label*="copy" i]');

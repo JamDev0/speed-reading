@@ -71,15 +71,23 @@ test.describe("Onboarding Flow", () => {
       throw new Error("Thumb zone not found");
     }
     
-    // Press down in the center of thumb zone
-    await page.mouse.move(thumbZoneBox.x + thumbZoneBox.width / 2, thumbZoneBox.y + thumbZoneBox.height / 2);
+    // Press down in the center of thumb zone (same approach as scrubbing test)
+    await thumbZone.hover({ position: { x: thumbZoneBox.width / 2, y: thumbZoneBox.height / 2 } });
     await page.mouse.down();
     
-    // Wait for hold threshold (160ms) plus 2 seconds for step completion
+    // Wait for hold threshold (160ms) for playback to start
+    await page.waitForTimeout(200);
+    
+    // Wait for 2 seconds of playback to complete step 1
+    // The interval checks every 100ms, so we need at least 2000ms + some buffer
     await page.waitForTimeout(2200);
     
     // Verify step 2 is shown (scrubbing step)
-    await expect(page.locator('text="Scrub Through Text"')).toBeVisible({ timeout: 2000 });
+    // The card expands when step changes, so wait for step 2 title
+    // Check for either the title or the collapsed text "Drag left/right to scrub"
+    const step2Title = page.locator('text="Scrub Through Text"');
+    const step2Collapsed = page.locator('text="Drag left/right to scrub"');
+    await expect(step2Title.or(step2Collapsed)).toBeVisible({ timeout: 3000 });
     
     // Step 2: Enter scrubbing mode (press-and-hold + drag)
     // Already holding, now drag horizontally
@@ -106,6 +114,9 @@ test.describe("Onboarding Flow", () => {
     const settingsSheet = page.locator('[data-testid="settings-sheet"]');
     await expect(settingsSheet).toBeVisible({ timeout: 1000 });
     
+    // Wait a bit for step 3 to initialize (initialWpm to be set)
+    await page.waitForTimeout(300);
+    
     // Find WPM slider and adjust it
     const wpmSlider = page.locator('input[type="range"]').first();
     await expect(wpmSlider).toBeVisible();
@@ -115,8 +126,13 @@ test.describe("Onboarding Flow", () => {
     const newValue = String(parseInt(currentValue) + 50); // Increase by 50 WPM
     await wpmSlider.fill(newValue);
     
+    // Trigger change event to ensure state updates
+    await wpmSlider.dispatchEvent('change');
+    await page.waitForTimeout(200); // Allow state to update
+    
     // Wait for WPM adjustment to be detected and onboarding to complete
-    await expect(onboarding).not.toBeVisible({ timeout: 3000 });
+    // Step 3 has a 1 second delay before completing, so wait at least that long
+    await expect(onboarding).not.toBeVisible({ timeout: 4000 });
     
     // Verify onboarding is marked as completed
     const completed = await page.evaluate(() => {

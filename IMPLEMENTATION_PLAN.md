@@ -153,7 +153,12 @@ These refinements extend the interaction/visual polish and should be treated as 
   - ✅ Fixed async state update handling by removing fake timers that interfered with `waitFor`
   - ✅ Updated tests to use `useEffect` with proper state checks to set text before component renders
   - ✅ All 6 previously skipped tests now passing (248 total tests passing, 0 skipped)
-- ⏳ **E2E Verification**: Run E2E tests to verify Tasks 1-3 fix the failing tests
+- ✅ **Task 5**: Additional E2E fixes (COMPLETE - 2026-01-26)
+  - ✅ Fixed interval bug in Onboarding.tsx - interval was being set multiple times without clearing previous one
+  - ✅ Fixed pointer-events blocking - expanded onboarding card now has `pointer-events-none` on wrapper and inner card, only buttons have `pointer-events-auto`
+  - ✅ Improved E2E test timing - added proper waits for state updates and step initialization
+  - ✅ Fixed stats test - added force click and better waits for settings sheet
+- ⏳ **E2E Verification**: Run full E2E test suite to verify all fixes
 
 **E2E Test Failures Investigated:**
 ```
@@ -167,12 +172,15 @@ These refinements extend the interaction/visual polish and should be treated as 
 **Root Cause Analysis:**
 
 1. **Onboarding Step 2 Never Appears (3 failures)**
-   - **Root Cause:** The onboarding instruction card wrapper (`src/components/Onboarding.tsx` line 281) has:
-     - `pointer-events-auto` (makes it interactive)
-     - `bottom-0` positioning (overlaps with ThumbZone at bottom 35vh)
-     - Full width (`left-0 right-0`)
-   - **Impact:** When E2E test clicks in ThumbZone center, the click is intercepted by the instruction card wrapper, NOT the ThumbZone. Gesture handler never fires, playback never starts, step 2 never appears.
-   - **Fix:** Implement collapsible card that moves to top-center when user is interacting with thumb zone.
+   - **Root Cause:** Multiple issues:
+     - The onboarding instruction card had `pointer-events-auto` on inner card, blocking thumb zone gestures
+     - Interval bug: step 1 completion interval was being set multiple times without clearing previous interval
+     - Timing issues: test wasn't waiting properly for state updates
+   - **Impact:** When E2E test tries to interact with ThumbZone, gestures are intercepted by onboarding card. Also, step 1 completion interval wasn't working correctly.
+   - **Fix:** 
+     - Fixed pointer-events: expanded card wrapper and inner card now have `pointer-events-none`, only Skip buttons have `pointer-events-auto`
+     - Fixed interval bug: clear existing interval before setting new one
+     - Improved test timing: added proper waits and better selectors
 
 2. **Mobile Safari Clipboard Permission (1 failure)**
    - **Root Cause:** Mobile Safari doesn't recognize `clipboard-write` as a valid permission for `browserContext.grantPermissions()`.

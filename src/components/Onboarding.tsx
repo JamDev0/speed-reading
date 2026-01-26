@@ -148,6 +148,12 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
 
       // Check if we've played for 2 seconds
       if (status === "playing" && playStartTime !== null) {
+        // Clear any existing interval before setting a new one
+        if (step1CheckIntervalRef.current) {
+          clearInterval(step1CheckIntervalRef.current);
+          step1CheckIntervalRef.current = null;
+        }
+        
         step1CheckIntervalRef.current = setInterval(() => {
           const elapsed = Date.now() - playStartTime;
           step1PlayDurationRef.current = elapsed;
@@ -303,14 +309,14 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
         className={`transition-all duration-150 ease-out ${
           isCollapsed
             ? "fixed top-4 left-1/2 -translate-x-1/2 p-0"
-            : "absolute bottom-0 left-0 right-0 p-6"
+            : "absolute bottom-0 left-0 right-0 p-6 pointer-events-none"
         }`}
       >
         <div
-          className={`bg-gray-900 rounded-lg border border-gray-800 transition-all duration-150 ease-out pointer-events-auto ${
+          className={`bg-gray-900 rounded-lg border border-gray-800 transition-all duration-150 ease-out ${
             isCollapsed
-              ? "max-w-[300px] px-3 py-2"
-              : "p-6 max-w-md mx-auto"
+              ? "max-w-[300px] px-3 py-2 pointer-events-auto"
+              : "p-6 max-w-md mx-auto pointer-events-none"
           }`}
         >
           {isCollapsed ? (
@@ -337,7 +343,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
               </div>
               <button
                 onClick={handleSkip}
-                className="text-gray-400 hover:text-gray-300 text-sm transition-colors whitespace-nowrap"
+                className="text-gray-400 hover:text-gray-300 text-sm transition-colors whitespace-nowrap pointer-events-auto"
               >
                 Skip
               </button>
@@ -363,7 +369,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                 </div>
                 <button
                   onClick={handleSkip}
-                  className="text-gray-400 hover:text-gray-300 text-sm transition-colors"
+                  className="text-gray-400 hover:text-gray-300 text-sm transition-colors pointer-events-auto"
                 >
                   Skip
                 </button>
