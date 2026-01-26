@@ -57,7 +57,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
   const [hasLoadedSampleText, setHasLoadedSampleText] = useState(false);
   const [playStartTime, setPlayStartTime] = useState<number | null>(null);
-  const [initialWpm, setInitialWpm] = useState<number>(wpm);
+  const [initialWpm, setInitialWpm] = useState<number>(0); // Start at 0, will be set when step 3 starts
   const [hasAdjustedWpm, setHasAdjustedWpm] = useState(false);
   const [wpmSectionRect, setWpmSectionRect] = useState<DOMRect | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -115,12 +115,14 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   }, [result, hasLoadedSampleText, text.tokens.length, setText]);
 
 
-  // Track initial WPM when entering step 3
+  // Track initial WPM when entering step 3 (capture baseline before any changes)
   useEffect(() => {
-    if (currentStep === 3 && !hasAdjustedWpm) {
+    if (currentStep === 3 && !hasAdjustedWpm && initialWpm === 0) {
+      // Capture initial WPM when step 3 starts (only set once)
+      // This ensures we have the baseline before user opens settings and adjusts WPM
       setInitialWpm(wpm);
     }
-  }, [currentStep, wpm, hasAdjustedWpm]);
+  }, [currentStep, hasAdjustedWpm, initialWpm, wpm]);
 
   const handleComplete = useCallback(() => {
     // Clean up sample text if it was loaded
@@ -266,8 +268,10 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   // Step 3: Monitor WPM adjustment
   useEffect(() => {
     if (currentStep === 3 && isSettingsOpen && !hasAdjustedWpm && initialWpm > 0) {
-      // Check if WPM changed
-      if (Math.abs(wpm - initialWpm) > 1) {
+      // Check if WPM changed (use >= 1 to catch changes of exactly 1)
+      const wpmChanged = Math.abs(wpm - initialWpm) >= 1;
+      
+      if (wpmChanged) {
         setHasAdjustedWpm(true);
         // Wait a moment then complete
         const timeoutId = setTimeout(() => {
