@@ -3,8 +3,8 @@
 ## Status: All Unit Tests Passing, E2E Verification Pending
 **Last Updated:** 2026-01-26 - All Tasks 1-5 complete: onboarding card collapsible state, storage key fixes, Mobile Safari clipboard fix, re-enabled skipped unit tests, fixed interval bug and pointer-events blocking
 **Branch:** `feature/e2e-fix-and-polish`
-**Current Tag:** 0.0.51 (all 248 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
-**Previous Tag:** 0.0.50
+**Current Tag:** 0.0.52 (all 248 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
+**Previous Tag:** 0.0.51
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
