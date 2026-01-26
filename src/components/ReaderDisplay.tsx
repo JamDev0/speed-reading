@@ -18,18 +18,21 @@ import {
   getTargetWordForAlignment,
   findMiddleLetterIndex,
   stripPunctuation,
+  splitSentenceIntoPhrases,
+  checkTextFitsInLines,
 } from "@/lib/text";
 
 export function ReaderDisplay() {
   const { state } = useAppState();
   const { text, position, playback } = state;
-  const { tokens, sentenceStarts } = text;
+  const { tokens, sentenceStarts, punctuation } = text;
   const { wordIndex } = position;
   const { chunkSize } = playback;
   const textRef = useRef<HTMLParagraphElement>(null);
   const [fixationOffset, setFixationOffset] = useState(0);
+  const [fontScale, setFontScale] = useState(1.0);
 
-  // Get current word or chunk to display
+  // Get current word or chunk to display (with sentence-fit logic)
   const displayText = useMemo(() => {
     if (tokens.length === 0 || wordIndex >= tokens.length) {
       return "";
@@ -53,13 +56,75 @@ export function ReaderDisplay() {
           ? sentenceStarts[sentenceIndex + 1]
           : tokens.length;
 
-      // Return all words in the sentence
-      return tokens.slice(sentenceStart, sentenceEnd).join(" ");
+      // Get full sentence text
+      const fullSentence = tokens.slice(sentenceStart, sentenceEnd).join(" ");
+      
+      // Check if sentence fits in 3 lines (default max)
+      // We'll check this in useEffect after render to get actual font metrics
+      // For now, try to split into phrases if sentence is very long
+      const sentenceTokenCount = sentenceEnd - sentenceStart;
+      
+      // If sentence has more than 15 words, try splitting into phrases
+      if (sentenceTokenCount > 15) {
+        const phrases = splitSentenceIntoPhrases(
+          tokens,
+          punctuation,
+          sentenceStart,
+          sentenceEnd
+        );
+        
+        // Find which phrase contains the current wordIndex
+        for (const phrase of phrases) {
+          if (phrase.includes(wordIndex)) {
+            // Return this phrase
+            const phraseTokens = phrase.map(i => tokens[i]);
+            return phraseTokens.join(" ");
+          }
+        }
+      }
+      
+      // Return full sentence (will be checked for fit in useEffect)
+      return fullSentence;
     } else {
       // Word mode: display single word
       return tokens[wordIndex] || "";
     }
-  }, [tokens, wordIndex, chunkSize, sentenceStarts]);
+  }, [tokens, wordIndex, chunkSize, sentenceStarts, punctuation]);
+  
+  // Check if display text fits and adjust font scale if needed
+  useEffect(() => {
+    if (!textRef.current || !displayText) {
+      setFontScale(1.0);
+      return;
+    }
+    
+    try {
+      const computedStyle = window.getComputedStyle(textRef.current);
+      const fontSize = parseFloat(computedStyle.fontSize);
+      const fontFamily = computedStyle.fontFamily;
+      const fontWeight = computedStyle.fontWeight;
+      const viewportWidth = window.innerWidth || 375;
+      
+      const fitResult = checkTextFitsInLines(
+        displayText,
+        3, // max 3 lines
+        fontSize,
+        fontFamily,
+        fontWeight,
+        viewportWidth,
+        64 // 32px padding on each side
+      );
+      
+      if (fitResult.needsScaling) {
+        setFontScale(fitResult.scaleFactor);
+      } else {
+        setFontScale(1.0);
+      }
+    } catch (error) {
+      // Fallback: don't scale if measurement fails
+      setFontScale(1.0);
+    }
+  }, [displayText]);
 
   // Get target word for fixation alignment
   const targetWord = useMemo(() => {
@@ -265,6 +330,9 @@ export function ReaderDisplay() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            // Apply font scaling if needed (for oversized single words)
+            transform: fontScale !== 1.0 ? `scale(${fontScale})` : undefined,
+            transformOrigin: "center",
           }}
           aria-live="polite"
           aria-atomic="true"

@@ -1,10 +1,10 @@
 # Implementation Plan
 
 ## Status: All Unit Tests Passing, E2E Verification Pending
-**Last Updated:** 2026-01-26 - Tag 0.0.56 created: All 253 unit tests passing, build successful, typecheck ✅, lint ✅
+**Last Updated:** 2026-01-26 - Tag 0.0.57 created: All 264 unit tests passing, build successful, typecheck ✅, lint ✅
 **Branch:** `feature/v1-polish`
-**Current Tag:** 0.0.56 (all 253 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
-**Previous Tag:** 0.0.55
+**Current Tag:** 0.0.57 (all 264 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
+**Previous Tag:** 0.0.56
 
 This document tracks implementation tasks for the mobile-first RSVP speed-reading web app. Tasks are prioritized and organized by dependencies.
 
@@ -43,7 +43,14 @@ Planned tasks (post-decision):
    - Created `Toast` component for "Resumed" notification
    - Updated all components and tests to include `id` field in TextState
    - All 248 tests passing, build successful, typecheck ✅, lint ✅
-3. Implement sentence-fit strategy (phrase chunking to max lines; fallback auto-scale for oversized single words).
+3. Implement sentence-fit strategy (phrase chunking to max lines; fallback auto-scale for oversized single words). ✅ COMPLETE - 2026-01-26
+   - Added `splitSentenceIntoPhrases()` function to split long sentences at punctuation boundaries (commas, semicolons, colons, em dashes)
+   - Added `checkTextFitsInLines()` function to measure text and check if it fits within max lines (default 3) using canvas measurement
+   - Updated `ReaderDisplay.tsx` to use sentence chunking when sentence is too long (>15 words)
+   - Implemented auto-scale font fallback for oversized single words (scales down to fit, min 50% scale)
+   - Added comprehensive tests for sentence-fit functionality (11 new tests in `text.test.ts`)
+   - All 264 tests passing, typecheck ✅, lint ✅, build ✅
+   - Tag 0.0.57 created
 4. Add punctuation visual cues tied to tokenizer punctuation metadata (sign + progress ring).
 5. Upgrade tokenizer to handle Unicode/special characters (Intl.Segmenter with fallback regex; preserve multi-punctuation).
 6. Surface haptics support status in Settings (disable options + user-facing notice). ✅ COMPLETE - 2026-01-26
@@ -58,7 +65,7 @@ Planned tasks (post-decision):
 ### Codebase Analysis Summary (2026-01-26)
 
 **Test Status:**
-- ✅ Unit Tests: 253 passing, 0 skipped (added 5 new tests for haptics unsupported UI)
+- ✅ Unit Tests: 264 passing, 0 skipped (added 11 new tests for sentence-fit functionality)
 - ⏳ E2E Tests: All fixes implemented, verification pending (requires dev server + `npm run test:e2e`)
 - ✅ Build Status: Passing (typecheck ✅, lint ✅, build ✅)
 

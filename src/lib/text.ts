@@ -300,3 +300,128 @@ export function getTargetWordForAlignment(
 
   return "";
 }
+
+/**
+ * Split a sentence into phrase chunks at punctuation boundaries
+ * Used when a sentence is too long to fit in the reading area
+ * Splits at commas, semicolons, em dashes, and colons
+ * 
+ * @param tokens - Array of word tokens for the sentence
+ * @param punctuation - Array of punctuation strings (one per token)
+ * @param sentenceStart - Starting index of the sentence in the full token array
+ * @param sentenceEnd - Ending index (exclusive) of the sentence
+ * @returns Array of phrase chunks, each chunk is an array of token indices
+ */
+export function splitSentenceIntoPhrases(
+  tokens: string[],
+  punctuation: string[],
+  sentenceStart: number,
+  sentenceEnd: number
+): number[][] {
+  const phrases: number[][] = [];
+  let currentPhrase: number[] = [];
+  
+  // Punctuation marks that can split phrases
+  const phraseBoundaryPunctuation = /[,;:—–]/; // comma, semicolon, colon, em dash, en dash
+  
+  for (let i = sentenceStart; i < sentenceEnd; i++) {
+    currentPhrase.push(i);
+    
+    // Check if this token has phrase-boundary punctuation
+    const punct = punctuation[i] || "";
+    if (phraseBoundaryPunctuation.test(punct)) {
+      // End current phrase and start a new one
+      if (currentPhrase.length > 0) {
+        phrases.push([...currentPhrase]);
+        currentPhrase = [];
+      }
+    }
+  }
+  
+  // Add the last phrase if it has content
+  if (currentPhrase.length > 0) {
+    phrases.push(currentPhrase);
+  }
+  
+  // If no phrase boundaries found, return the whole sentence as one phrase
+  if (phrases.length === 0) {
+    phrases.push(Array.from({ length: sentenceEnd - sentenceStart }, (_, i) => sentenceStart + i));
+  }
+  
+  return phrases;
+}
+
+/**
+ * Check if text fits within the specified number of lines
+ * Uses canvas measurement to accurately determine line wrapping
+ * 
+ * @param text - Text to measure
+ * @param maxLines - Maximum number of lines allowed (default 3)
+ * @param fontSize - Font size in pixels
+ * @param fontFamily - Font family
+ * @param fontWeight - Font weight
+ * @param viewportWidth - Viewport width in pixels
+ * @param padding - Horizontal padding in pixels (total, will be split)
+ * @returns Object with fits property and actual line count
+ */
+export function checkTextFitsInLines(
+  text: string,
+  maxLines: number = 3,
+  fontSize: number = 48, // Default RSVP word size
+  fontFamily: string = "system-ui, -apple-system, sans-serif",
+  fontWeight: string = "500",
+  viewportWidth: number = 375,
+  padding: number = 64 // 32px on each side
+): { fits: boolean; lineCount: number; needsScaling: boolean; scaleFactor: number } {
+  if (!text || text.trim().length === 0) {
+    return { fits: true, lineCount: 0, needsScaling: false, scaleFactor: 1.0 };
+  }
+  
+  // Create canvas for measurement
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) {
+    // Fallback: assume it fits if we can't measure
+    return { fits: true, lineCount: 1, needsScaling: false, scaleFactor: 1.0 };
+  }
+  
+  context.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+  const availableWidth = viewportWidth - padding;
+  const lineHeight = fontSize * 1.2; // Approximate line height
+  
+  // Measure text and calculate line wrapping
+  const words = text.split(/\s+/);
+  let lineCount = 1;
+  let currentLineWidth = 0;
+  let maxLineWidth = 0;
+  
+  for (const word of words) {
+    const wordWidth = context.measureText(word).width;
+    const spaceWidth = currentLineWidth > 0 ? context.measureText(" ").width : 0;
+    const totalWidth = currentLineWidth + spaceWidth + wordWidth;
+    
+    if (totalWidth > availableWidth && currentLineWidth > 0) {
+      // Word doesn't fit on current line, wrap to next line
+      lineCount++;
+      currentLineWidth = wordWidth;
+    } else {
+      currentLineWidth = totalWidth;
+    }
+    
+    maxLineWidth = Math.max(maxLineWidth, currentLineWidth);
+  }
+  
+  // Check if a single word is too wide (needs scaling)
+  let needsScaling = false;
+  let scaleFactor = 1.0;
+  
+  if (words.length === 1 && maxLineWidth > availableWidth) {
+    // Single word doesn't fit - calculate scale factor
+    needsScaling = true;
+    scaleFactor = Math.max(0.5, availableWidth / maxLineWidth); // Don't scale below 50%
+  }
+  
+  const fits = lineCount <= maxLines && !needsScaling;
+  
+  return { fits, lineCount, needsScaling, scaleFactor };
+}

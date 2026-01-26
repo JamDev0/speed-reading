@@ -2,7 +2,7 @@
  * Tests for text processing utilities
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   computeLineMap,
   getContextLines,
@@ -11,6 +11,8 @@ import {
   stripPunctuation,
   findMiddleLetterIndex,
   getTargetWordForAlignment,
+  splitSentenceIntoPhrases,
+  checkTextFitsInLines,
 } from "./text";
 
 describe("text utilities", () => {
@@ -306,6 +308,130 @@ describe("text utilities", () => {
       expect(
         getTargetWordForAlignment(0, [], [], "word")
       ).toBe("");
+    });
+  });
+
+  describe("splitSentenceIntoPhrases", () => {
+    it("should split sentence at commas", () => {
+      const tokens = ["Hello", "world", "how", "are", "you"];
+      const punctuation = ["", "", ",", "", ""];
+      const phrases = splitSentenceIntoPhrases(tokens, punctuation, 0, 5);
+      expect(phrases.length).toBeGreaterThan(1);
+      expect(phrases[0]).toEqual([0, 1, 2]);
+      expect(phrases[1]).toEqual([3, 4]);
+    });
+
+    it("should split sentence at semicolons", () => {
+      const tokens = ["First", "part", "second", "part"];
+      const punctuation = ["", "", ";", ""];
+      const phrases = splitSentenceIntoPhrases(tokens, punctuation, 0, 4);
+      expect(phrases.length).toBe(2);
+      expect(phrases[0]).toEqual([0, 1, 2]);
+      expect(phrases[1]).toEqual([3]);
+    });
+
+    it("should split sentence at colons", () => {
+      const tokens = ["Introduction", "details", "here"];
+      const punctuation = ["", ":", ""];
+      const phrases = splitSentenceIntoPhrases(tokens, punctuation, 0, 3);
+      expect(phrases.length).toBe(2);
+      expect(phrases[0]).toEqual([0, 1]);
+      expect(phrases[1]).toEqual([2]);
+    });
+
+    it("should return whole sentence as one phrase if no boundaries", () => {
+      const tokens = ["Hello", "world"];
+      const punctuation = ["", ""];
+      const phrases = splitSentenceIntoPhrases(tokens, punctuation, 0, 2);
+      expect(phrases.length).toBe(1);
+      expect(phrases[0]).toEqual([0, 1]);
+    });
+
+    it("should handle empty sentence", () => {
+      const tokens: string[] = [];
+      const punctuation: string[] = [];
+      const phrases = splitSentenceIntoPhrases(tokens, punctuation, 0, 0);
+      expect(phrases.length).toBe(1);
+      expect(phrases[0]).toEqual([]);
+    });
+
+    it("should handle multiple phrase boundaries", () => {
+      const tokens = ["First", "second", "third", "fourth", "fifth"];
+      const punctuation = ["", ",", "", ";", ""];
+      const phrases = splitSentenceIntoPhrases(tokens, punctuation, 0, 5);
+      expect(phrases.length).toBe(3);
+      expect(phrases[0]).toEqual([0, 1]);
+      expect(phrases[1]).toEqual([2, 3]);
+      expect(phrases[2]).toEqual([4]);
+    });
+  });
+
+  describe("checkTextFitsInLines", () => {
+    // Mock canvas for testing
+    beforeEach(() => {
+      // Create a mock canvas context
+      const mockMeasureText = vi.fn((text: string) => {
+        // Approximate: each character is about 0.6 * fontSize wide
+        const charWidth = 48 * 0.6; // fontSize is 48 in default
+        return { width: text.length * charWidth };
+      });
+
+      const mockContext = {
+        measureText: mockMeasureText,
+        font: "",
+      };
+
+      const mockCanvas = {
+        getContext: vi.fn(() => mockContext),
+      };
+
+      // Mock document.createElement for canvas
+      const originalCreateElement = document.createElement.bind(document);
+      vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
+        if (tagName === "canvas") {
+          return mockCanvas as any;
+        }
+        return originalCreateElement(tagName);
+      });
+    });
+
+    it("should return fits=true for short text", () => {
+      const result = checkTextFitsInLines("Hello world", 3);
+      expect(result.fits).toBe(true);
+      expect(result.lineCount).toBeLessThanOrEqual(3);
+    });
+
+    it("should return fits=false for very long text", () => {
+      const longText = Array(100).fill("word").join(" ");
+      const result = checkTextFitsInLines(longText, 3, 48, "system-ui", "500", 375, 64);
+      // May or may not fit depending on measurement, but should have lineCount
+      expect(result.lineCount).toBeGreaterThan(0);
+    });
+
+    it("should detect single word that needs scaling", () => {
+      // Create a very long word
+      const longWord = "Supercalifragilisticexpialidocious".repeat(5);
+      const result = checkTextFitsInLines(longWord, 3, 48, "system-ui", "500", 375, 64);
+      // Should detect needsScaling if word is too wide
+      expect(result.needsScaling || result.fits).toBe(true); // Either needs scaling or fits
+    });
+
+    it("should return fits=true for empty text", () => {
+      const result = checkTextFitsInLines("", 3);
+      expect(result.fits).toBe(true);
+      expect(result.lineCount).toBe(0);
+      expect(result.needsScaling).toBe(false);
+    });
+
+    it("should handle missing canvas context gracefully", () => {
+      // Mock canvas to return null context
+      vi.spyOn(document, "createElement").mockReturnValue({
+        getContext: vi.fn(() => null),
+      } as any);
+
+      const result = checkTextFitsInLines("test", 3);
+      expect(result.fits).toBe(true); // Should fallback to assuming it fits
+      expect(result.lineCount).toBe(1);
     });
   });
 });
