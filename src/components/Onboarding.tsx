@@ -131,6 +131,12 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   }, [currentStep]); // Removed wpm dependency to avoid race conditions
 
   const handleComplete = useCallback(() => {
+    console.log('[Onboarding] handleComplete called', {
+      hasLoadedSampleText,
+      textRaw: text.raw,
+      isSampleText: text.raw === SAMPLE_TEXT,
+    });
+    
     // Clean up sample text if it was loaded
     if (hasLoadedSampleText && text.raw === SAMPLE_TEXT) {
       setText({
@@ -141,6 +147,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
         lineMap: [],
       });
     }
+    console.log('[Onboarding] Setting onboarding completed and calling onComplete');
     setOnboardingCompleted(true);
     // Note: Calibration will be shown by parent component after onboarding completes
     onComplete();
@@ -253,9 +260,11 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
               }
               // Capture initial WPM immediately when moving to step 3
               if (!step3InitialWpmSetRef.current) {
+                console.log('[Onboarding Step 2->3] Capturing initialWpm:', wpm);
                 setInitialWpm(wpm);
                 step3InitialWpmSetRef.current = true;
               }
+              console.log('[Onboarding Step 2->3] Moving to step 3, current wpm:', wpm);
               setCurrentStep(3);
               step2ScrubStartTimeRef.current = null;
               setStep2ScrubDuration(0);
@@ -283,19 +292,44 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
 
   // Step 3: Monitor WPM adjustment
   useEffect(() => {
+    // Debug: Log state when on step 3
+    if (currentStep === 3) {
+      console.log('[Onboarding Step 3 Debug]', {
+        currentStep,
+        isSettingsOpen,
+        hasAdjustedWpm,
+        initialWpm,
+        currentWpm: wpm,
+        wpmDiff: Math.abs(wpm - initialWpm),
+        conditionMet: currentStep === 3 && isSettingsOpen && !hasAdjustedWpm && initialWpm > 0,
+      });
+    }
+    
     // Only check if we're on step 3, settings are open, haven't adjusted yet, and have a baseline
     if (currentStep === 3 && isSettingsOpen && !hasAdjustedWpm && initialWpm > 0) {
       // Check if WPM changed from baseline
-      // Use a small threshold (0.5) to catch any meaningful change, accounting for rounding
-      const wpmChanged = Math.abs(wpm - initialWpm) > 0.5;
+      const wpmDiff = Math.abs(wpm - initialWpm);
+      const wpmChanged = wpmDiff > 0.5;
+      
+      console.log('[Onboarding Step 3] Checking WPM change:', {
+        initialWpm,
+        currentWpm: wpm,
+        wpmDiff,
+        wpmChanged,
+      });
       
       if (wpmChanged) {
+        console.log('[Onboarding Step 3] WPM changed! Setting hasAdjustedWpm and scheduling completion...');
         setHasAdjustedWpm(true);
         // Wait a moment then complete to give user feedback
         const timeoutId = setTimeout(() => {
+          console.log('[Onboarding Step 3] Calling handleComplete');
           handleComplete();
         }, 1000);
-        return () => clearTimeout(timeoutId);
+        return () => {
+          console.log('[Onboarding Step 3] Cleaning up timeout');
+          clearTimeout(timeoutId);
+        };
       }
     }
   }, [currentStep, isSettingsOpen, wpm, initialWpm, hasAdjustedWpm, handleComplete]);
