@@ -185,7 +185,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
               Haptic Feedback
             </label>
             {!hapticsSupported && (
-              <p className="text-xs text-gray-500" data-testid="haptics-unsupported-notice">
+              <p className="text-xs text-gray-500 decoration-red-400 underline" data-testid="haptics-unsupported-notice">
                 Haptic feedback is not supported on this device.
               </p>
             )}
