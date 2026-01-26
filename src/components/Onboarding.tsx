@@ -117,17 +117,18 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
 
 
   // Track initial WPM when entering step 3 (capture baseline before any changes)
+  // Note: initialWpm is now captured directly when setCurrentStep(3) is called
+  // This useEffect is a fallback in case step 3 is reached another way
   useEffect(() => {
     if (currentStep === 3 && !step3InitialWpmSetRef.current) {
-      // Capture initial WPM when step 3 starts (only set once, before user opens settings)
-      // This ensures we have the baseline before user adjusts WPM
+      // Fallback: Capture initial WPM if not already set
       setInitialWpm(wpm);
       step3InitialWpmSetRef.current = true;
     } else if (currentStep !== 3) {
       // Reset flag when leaving step 3
       step3InitialWpmSetRef.current = false;
     }
-  }, [currentStep, wpm]);
+  }, [currentStep]); // Removed wpm dependency to avoid race conditions
 
   const handleComplete = useCallback(() => {
     // Clean up sample text if it was loaded
@@ -250,6 +251,11 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
                 clearInterval(step2ScrubCheckIntervalRef.current);
                 step2ScrubCheckIntervalRef.current = null;
               }
+              // Capture initial WPM immediately when moving to step 3
+              if (!step3InitialWpmSetRef.current) {
+                setInitialWpm(wpm);
+                step3InitialWpmSetRef.current = true;
+              }
               setCurrentStep(3);
               step2ScrubStartTimeRef.current = null;
               setStep2ScrubDuration(0);
@@ -279,8 +285,9 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   useEffect(() => {
     // Only check if we're on step 3, settings are open, haven't adjusted yet, and have a baseline
     if (currentStep === 3 && isSettingsOpen && !hasAdjustedWpm && initialWpm > 0) {
-      // Check if WPM changed from baseline (use >= 1 to catch changes of exactly 1)
-      const wpmChanged = Math.abs(wpm - initialWpm) >= 1;
+      // Check if WPM changed from baseline
+      // Use a small threshold (0.5) to catch any meaningful change, accounting for rounding
+      const wpmChanged = Math.abs(wpm - initialWpm) > 0.5;
       
       if (wpmChanged) {
         setHasAdjustedWpm(true);
