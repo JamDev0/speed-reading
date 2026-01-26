@@ -400,3 +400,16 @@ export function isCalibrationSkipped(): boolean {
   const calibration = getCalibration();
   return calibration !== null && calibration.skipped;
 }
+
+// Last active text operations
+export function getLastActiveTextId(): string | null {
+  const stored = safeGetItem(STORAGE_KEYS.lastActiveTextId);
+  return stored || null;
+}
+
+export function setLastActiveTextId(textId: string | null): boolean {
+  if (textId === null) {
+    return safeRemoveItem(STORAGE_KEYS.lastActiveTextId);
+  }
+  return safeSetItem(STORAGE_KEYS.lastActiveTextId, textId);
+}

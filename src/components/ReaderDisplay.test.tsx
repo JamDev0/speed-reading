@@ -52,6 +52,7 @@ describe("ReaderDisplay", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello world",
             tokens: ["Hello", "world"],
             sentenceStarts: [0],
@@ -76,6 +77,7 @@ describe("ReaderDisplay", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello world. How are you?",
             tokens: ["Hello", "world", "How", "are", "you"],
             sentenceStarts: [0, 2],
@@ -109,6 +111,7 @@ describe("ReaderDisplay", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello",
             tokens: ["Hello"],
             sentenceStarts: [0],
@@ -131,6 +134,7 @@ describe("ReaderDisplay", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello world test",
             tokens: ["Hello", "world", "test"],
             sentenceStarts: [0],

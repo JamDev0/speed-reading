@@ -74,6 +74,7 @@ const BookmarksWithState = ({
     if (hasText) {
       act(() => {
         setText({
+          id: null,
           raw: "Sample text content for testing bookmarks",
           tokens: ["Sample", "text", "content", "for", "testing", "bookmarks"],
           sentenceStarts: [0],

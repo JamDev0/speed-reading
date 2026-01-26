@@ -86,6 +86,7 @@ describe("Onboarding", () => {
       React.useEffect(() => {
         if (state.text.tokens.length === 0) {
           setText({
+            id: null,
             raw: "Speed reading helps",
             tokens: ["Speed", "reading", "helps"],
             sentenceStarts: [0],
@@ -122,6 +123,7 @@ describe("Onboarding", () => {
       React.useEffect(() => {
         if (state.text.tokens.length === 0) {
           setText({
+            id: null,
             raw: "Speed reading helps",
             tokens: ["Speed", "reading", "helps"],
             sentenceStarts: [0],
@@ -152,6 +154,7 @@ describe("Onboarding", () => {
       React.useEffect(() => {
         if (state.text.tokens.length === 0) {
           setText({
+            id: null,
             raw: "Speed reading helps",
             tokens: ["Speed", "reading", "helps"],
             sentenceStarts: [0],
@@ -182,6 +185,7 @@ describe("Onboarding", () => {
       React.useEffect(() => {
         if (state.text.tokens.length === 0) {
           setText({
+            id: null,
             raw: "Speed reading helps",
             tokens: ["Speed", "reading", "helps"],
             sentenceStarts: [0],
@@ -236,6 +240,7 @@ describe("Onboarding", () => {
         if (state.text.tokens.length === 0) {
           // Set sample text (matching the component's SAMPLE_TEXT constant)
           setText({
+            id: null,
             raw: SAMPLE_TEXT,
             tokens: ["Speed", "reading"],
             sentenceStarts: [0],

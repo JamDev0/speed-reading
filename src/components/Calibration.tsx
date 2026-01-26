@@ -195,6 +195,7 @@ export function Calibration({ onComplete }: CalibrationProps) {
       const lineMap = computeLineMap(result.tokens, viewportWidth);
       
       setText({
+        id: null, // Calibration text is not in history
         raw: CALIBRATION_PASSAGE.text,
         tokens: result.tokens,
         sentenceStarts: result.sentenceStarts,

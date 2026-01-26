@@ -77,6 +77,7 @@ describe("ThumbZone", () => {
       const { setText, setWordIndex } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: "First sentence. Second sentence.",
           tokens: ["First", "sentence", "Second", "sentence"],
           sentenceStarts: [0, 2],
@@ -99,6 +100,7 @@ describe("ThumbZone", () => {
       const { setText } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: "First sentence.",
           tokens: ["First", "sentence"],
           sentenceStarts: [0],
@@ -120,6 +122,7 @@ describe("ThumbZone", () => {
       const { setText, setWordIndex } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: "First sentence. Second sentence.",
           tokens: ["First", "sentence", "Second", "sentence"],
           sentenceStarts: [0, 2],
@@ -146,6 +149,7 @@ describe("ThumbZone", () => {
       const { setText } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: "Hello",
           tokens: ["Hello"],
           sentenceStarts: [0],
@@ -167,6 +171,7 @@ describe("ThumbZone", () => {
       const { setText } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: "Hello",
           tokens: ["Hello"],
           sentenceStarts: [0],

@@ -241,11 +241,12 @@ describe("AppStateContext", () => {
         lineMap: ["Hello world.", "This is a test."],
       };
 
+      const textStateWithId = { ...textState, id: null };
       act(() => {
-        result.current.setText(textState);
+        result.current.setText(textStateWithId);
       });
 
-      expect(result.current.state.text).toEqual(textState);
+      expect(result.current.state.text).toEqual(textStateWithId);
       expect(result.current.state.position.wordIndex).toBe(0);
       expect(result.current.state.position.sentenceIndex).toBe(0);
       expect(result.current.state.position.history).toEqual([]);
@@ -256,6 +257,7 @@ describe("AppStateContext", () => {
 
       act(() => {
         result.current.setText({
+          id: null,
           raw: "Test text",
           tokens: ["Test", "text"],
           sentenceStarts: [0],

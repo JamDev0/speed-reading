@@ -20,6 +20,7 @@ import {
   removeFromTextHistory,
   clearTextHistory,
   getReadingPosition,
+  setLastActiveTextId,
   type TextHistoryItem,
 } from "@/lib/storage";
 
@@ -64,6 +65,7 @@ export function History({ isOpen, onClose, onTextSelected }: HistoryProps) {
 
     // Create complete TextState object
     const textState = {
+      id: selectedTextId,
       raw: historyItem.raw,
       tokens,
       sentenceStarts,
@@ -73,6 +75,9 @@ export function History({ isOpen, onClose, onTextSelected }: HistoryProps) {
 
     // Set text in state
     setText(textState);
+
+    // Save last active text ID
+    setLastActiveTextId(selectedTextId);
 
     // Restore reading position if available
     const savedPosition = getReadingPosition(selectedTextId);

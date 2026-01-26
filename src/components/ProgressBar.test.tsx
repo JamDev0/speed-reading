@@ -52,6 +52,7 @@ describe("ProgressBar", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello world test",
             tokens: ["Hello", "world", "test"],
             sentenceStarts: [0],
@@ -75,6 +76,7 @@ describe("ProgressBar", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello world test",
             tokens: ["Hello", "world", "test"],
             sentenceStarts: [0],
@@ -102,6 +104,7 @@ describe("ProgressBar", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello world",
             tokens: ["Hello", "world"],
             sentenceStarts: [0],
@@ -129,6 +132,7 @@ describe("ProgressBar", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "One two three four",
             tokens: ["One", "two", "three", "four"],
             sentenceStarts: [0],
@@ -158,6 +162,7 @@ describe("ProgressBar", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello",
             tokens: ["Hello"],
             sentenceStarts: [0],
@@ -185,6 +190,7 @@ describe("ProgressBar", () => {
       React.useEffect(() => {
         act(() => {
           setText({
+            id: null,
             raw: "Hello",
             tokens: ["Hello"],
             sentenceStarts: [0],

@@ -60,6 +60,7 @@ Non-negotiables:
 - “Jump back one sentence” control in thumb zone (subtle).
 - Bookmarks and history list.
 - Auto-save reading position per text.
+- Auto-resume the last active text + position on refresh (restore from history, show a subtle "Resumed" toast).
 
 ### Input
 - Paste text input in MVP.
@@ -72,6 +73,7 @@ Non-negotiables:
 - Context line count (3–10).
 - Punctuation pause: on/off.
 - Optional chunk size (word/sentence) slider.
+- If haptics are unsupported by the browser, disable the selector and show a short inline notice.
 
 ### Stats
 - Local-only stats: time read, words read, average WPM.
@@ -126,6 +128,7 @@ Non-negotiables:
   - Word mode: current word’s middle letter.
   - Sentence mode: first word’s middle letter within the displayed sentence.
 - Progress bar: minimal thin line at bottom.
+- Punctuation cue: render the punctuation sign for the current word with a small circular ring around it; the ring fill indicates pause length (based on punctuation multiplier). Keep it subtle and positioned near the main word (no layout shift).
 - Context peek overlay only during scrub: semi-transparent, high-contrast text.
   - Highlight the current word inside the context overlay (no main-display highlight during scrub).
   - Highlight style: red text only (no background, underline, or glow).
@@ -137,6 +140,7 @@ Non-negotiables:
 - Medium: scrub entry/exit.
 - Crunchy: slightly sharper feedback on state changes.
 - No “night mode suppression.”
+- If vibration is unsupported, force effective behavior to "off" and explain in Settings UI.
 
 ---
 
@@ -184,6 +188,13 @@ Perform tokenization in a Web Worker:
 - Split text into tokens (words) and sentence boundaries.
 - Preserve punctuation with word tokens or in separate array.
 - Track indices for sentence starts for “jump back one sentence.”
+- Handle Unicode letters and combining marks without splitting accented words (normalize to NFC). Treat apostrophes/backticks inside words as part of the token (e.g., "l'amour", "rock'n'roll").
+- Preserve multi-character punctuation sequences (e.g., "...", "?!") as a single punctuation string on the word.
+- Prefer `Intl.Segmenter` when available, with a Unicode-regex fallback.
+
+### Sentence Fit (Sentence Mode)
+- Sentence mode should not overflow the reading area. If a sentence is too long, split it into smaller phrase chunks using punctuation boundaries (commas, semicolons, em dashes, colons) and a max-line target (default 3 lines).
+- If a single word cannot fit even alone at the current font size, auto-scale font down just enough to fit that word (fallback only).
 
 ### Punctuation Pauses
 - Basic punctuation model:
@@ -213,7 +224,7 @@ Perform tokenization in a Web Worker:
 - Gesture Handling: @use-gesture or Hammer.js.
 - Animation: motion.dev or equivalent; RSVP word updates via rAF.
 - Text processing: Web Worker (client-only).
-- Storage: localStorage for preferences, stats, history.
+- Storage: localStorage for preferences, stats, history, reading positions, and last active text id.
 - PWA: Not in MVP (add later).
 - Export: JSON and clipboard.
 - Testing: Jest/Vitest + Testing Library + Playwright.
@@ -236,6 +247,7 @@ position: {
   history: number[] // stack for jump-back
 }
 text: {
+  id: string | null,
   raw: string,
   tokens: string[],
   sentenceStarts: number[],

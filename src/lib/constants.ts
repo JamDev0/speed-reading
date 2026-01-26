@@ -45,6 +45,7 @@ export const STORAGE_KEYS = {
   readingPositions: "speed-reading-positions",
   onboardingCompleted: "speed-reading-onboarding-completed",
   calibration: "speed-reading-calibration",
+  lastActiveTextId: "speed-reading-last-active-text-id",
 } as const;
 
 // Chunk size options

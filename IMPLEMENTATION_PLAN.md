@@ -2,7 +2,7 @@
 
 ## Status: All Unit Tests Passing, E2E Verification Pending
 **Last Updated:** 2026-01-26 - Tag 0.0.54 created: All 248 unit tests passing, build successful, typecheck ✅, lint ✅
-**Branch:** `feature/e2e-fix-and-polish`
+**Branch:** `feature/v1-polish`
 **Current Tag:** 0.0.54 (all 248 unit tests passing, 0 skipped, build successful, typecheck ✅, lint ✅)
 **Previous Tag:** 0.0.53
 
@@ -10,6 +10,43 @@ This document tracks implementation tasks for the mobile-first RSVP speed-readin
 
 ### Quick Summary
 **Progress: MVP complete, all fixes implemented** | **MVP Status: Complete** | **Status: Tag 0.0.54 - All 248 unit tests passing (0 skipped), build/lint/typecheck ✅, E2E verification pending**
+
+### 2026-01-26 V1 Polish Planning (Active)
+New polish requirements (plan only, no code changes yet):
+- Ensure sentence-mode display fits screen bounds (no overflow; predictable max lines).
+- Persist current text + position across refresh (auto-resume).
+- Add visual cues for punctuation (subtle, non-distracting).
+- Handle special characters/Unicode safely in tokenization + display.
+- Disable/annotate haptics options when browser lacks vibration support.
+
+Findings vs spec/code (confirmed in `src/*`):
+- **Auto-save reading position** is partial: `saveReadingPosition()` is only called on initial text load in `TextInput.tsx`. There is no ongoing save during playback and no auto-restore of the last active text on refresh.
+- **Tokenizer** uses ASCII `\w` and overwrites punctuation on repeated marks; Unicode letters and multi-punctuation sequences can be mis-tokenized.
+- **Sentence mode display** renders the entire sentence string with no fit-to-viewport logic; long sentences can overflow the reading area.
+- **Haptics support** is checked in `useHaptics`, but Settings UI does not indicate unsupported browsers or disable haptic choices.
+- **Punctuation timing** exists, but no visual punctuation cues are rendered in `ReaderDisplay`.
+
+Decisions (2026-01-26):
+- Sentence fit: prefer dynamic sentence chunking (phrase splits) with fallback to auto-scale if a single word still does not fit.
+- Refresh persistence: auto-resume last active text + position on load, with a subtle "Resumed" toast.
+- Punctuation cues: show the punctuation sign with a circular ring that fills based on pause length.
+- Special characters: assume NFC normalization + Unicode-aware tokenization (Intl.Segmenter if available, Unicode regex fallback) while keeping apostrophes/backticks inside words.
+- Haptics unsupported: disable selector options and show inline notice in Settings.
+
+Planned tasks (post-decision):
+1. Update specs with v1 polish requirements (sentence fit, punctuation cue, auto-resume, haptics unsupported, Unicode tokenization). ✅ COMPLETE - 2026-01-26
+2. Add session persistence for "current text + position" (store last text id, restore on load; throttle saves). ✅ COMPLETE - 2026-01-26
+   - Added `id` field to `TextState` to track text ID from history
+   - Added `STORAGE_KEYS.lastActiveTextId` and storage functions `getLastActiveTextId()` / `setLastActiveTextId()`
+   - Implemented throttled auto-save (every 1 second) of reading position during playback in `usePlayback.ts`
+   - Added auto-restore logic in `page.tsx` to restore last active text + position on page load
+   - Created `Toast` component for "Resumed" notification
+   - Updated all components and tests to include `id` field in TextState
+   - All 248 tests passing, build successful, typecheck ✅, lint ✅
+3. Implement sentence-fit strategy (phrase chunking to max lines; fallback auto-scale for oversized single words).
+4. Add punctuation visual cues tied to tokenizer punctuation metadata (sign + progress ring).
+5. Upgrade tokenizer to handle Unicode/special characters (Intl.Segmenter with fallback regex; preserve multi-punctuation).
+6. Surface haptics support status in Settings (disable options + user-facing notice).
 
 ### Codebase Analysis Summary (2026-01-26)
 

@@ -35,6 +35,7 @@ export interface PositionState {
 }
 
 export interface TextState {
+  id: string | null; // Text ID from history (null if not in history)
   raw: string;
   tokens: string[];
   sentenceStarts: number[];
@@ -98,6 +99,7 @@ const initialState: AppState = {
     history: [],
   },
   text: {
+    id: null,
     raw: "",
     tokens: [],
     sentenceStarts: [],
@@ -217,6 +219,7 @@ function appStateReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         text: {
+          id: null,
           raw: "",
           tokens: [],
           sentenceStarts: [],

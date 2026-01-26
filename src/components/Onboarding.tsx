@@ -109,6 +109,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
       const lineMap = computeLineMap(result.tokens, viewportWidth);
       
       setText({
+        id: null, // Sample text is not in history
         raw: SAMPLE_TEXT,
         tokens: result.tokens,
         sentenceStarts: result.sentenceStarts,
@@ -143,6 +144,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     // Clean up sample text if it was loaded
     if (hasLoadedSampleText && text.raw === SAMPLE_TEXT) {
       setText({
+        id: null,
         raw: "",
         tokens: [],
         sentenceStarts: [],
@@ -326,6 +328,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
     // Clean up sample text if it was loaded
     if (hasLoadedSampleText && text.raw === SAMPLE_TEXT) {
       setText({
+        id: null,
         raw: "",
         tokens: [],
         sentenceStarts: [],

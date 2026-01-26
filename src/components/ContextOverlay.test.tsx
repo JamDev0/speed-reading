@@ -71,6 +71,7 @@ describe("ContextOverlay", () => {
       const { setText, setStatus } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: testText,
           tokens,
           sentenceStarts: [0, 6, 12],
@@ -97,6 +98,7 @@ describe("ContextOverlay", () => {
       const { setText, setStatus, setWordIndex } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: testText,
           tokens,
           sentenceStarts: [0, 2, 5, 8, 11, 14, 17],
@@ -124,6 +126,7 @@ describe("ContextOverlay", () => {
       const { setText, setStatus, setWordIndex, updatePrefs } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: testText,
           tokens,
           sentenceStarts: [0],
@@ -151,6 +154,7 @@ describe("ContextOverlay", () => {
       const { setText, setStatus, setWordIndex } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: testText,
           tokens,
           sentenceStarts: [0, 3, 6],
@@ -181,6 +185,7 @@ describe("ContextOverlay", () => {
       const { setText, setStatus, setWordIndex } = useAppState();
       React.useEffect(() => {
         setText({
+          id: null,
           raw: testText,
           tokens,
           sentenceStarts: [0, 2, 4, 6],

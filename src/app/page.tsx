@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAppState } from "@/contexts/AppStateContext";
 import { usePlayback } from "@/hooks/usePlayback";
+import { useWorker } from "@/hooks/useWorker";
 import { TextInput } from "@/components/TextInput";
 import { ReaderDisplay } from "@/components/ReaderDisplay";
 import { ThumbZone } from "@/components/ThumbZone";
@@ -13,9 +14,16 @@ import { History } from "@/components/History";
 import { Bookmarks } from "@/components/Bookmarks";
 import { Onboarding, useShouldShowOnboarding } from "@/components/Onboarding";
 import { Calibration, useShouldShowCalibration } from "@/components/Calibration";
+import { Toast } from "@/components/Toast";
+import {
+  getLastActiveTextId,
+  getTextHistory,
+  getReadingPosition,
+} from "@/lib/storage";
+import { computeLineMap } from "@/lib/text";
 
 export default function Home() {
-  const { state } = useAppState();
+  const { state, setText, setWordIndex, setSentenceIndex } = useAppState();
   const { text } = state;
   const hasText = text.tokens.length > 0;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -25,6 +33,9 @@ export default function Home() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const shouldShowCalibration = useShouldShowCalibration();
   const [showCalibration, setShowCalibration] = useState(false);
+  const [showResumedToast, setShowResumedToast] = useState(false);
+  const { tokenize, result } = useWorker();
+  const hasRestoredRef = useRef(false);
 
   // Sync showOnboarding with hook value (fixes timing issue where useState captures initial false)
   // Only sync to true if onboarding hasn't been manually closed (completed)
@@ -45,6 +56,81 @@ export default function Home() {
       setShowCalibration(true);
     }
   }, [showOnboarding, shouldShowCalibration]);
+
+  // Auto-restore last active text on mount (only once)
+  useEffect(() => {
+    if (hasRestoredRef.current || hasText) {
+      return; // Already restored or text already loaded
+    }
+
+    const lastActiveTextId = getLastActiveTextId();
+    if (!lastActiveTextId) {
+      hasRestoredRef.current = true;
+      return; // No last active text
+    }
+
+    // Find the text in history
+    const history = getTextHistory();
+    const historyItem = history.find((h) => h.id === lastActiveTextId);
+    if (!historyItem) {
+      hasRestoredRef.current = true;
+      return; // Text not found in history
+    }
+
+    // Tokenize the text
+    tokenize(historyItem.raw);
+    hasRestoredRef.current = true;
+  }, [hasText, tokenize]);
+
+  // Handle tokenization result for auto-restore
+  useEffect(() => {
+    if (!result || result.type !== "tokenize-result" || hasText || !hasRestoredRef.current) {
+      return;
+    }
+
+    const lastActiveTextId = getLastActiveTextId();
+    if (!lastActiveTextId) {
+      return;
+    }
+
+    const history = getTextHistory();
+    const historyItem = history.find((h) => h.id === lastActiveTextId);
+    if (!historyItem) {
+      return;
+    }
+
+    const { tokens, sentenceStarts, punctuation } = result;
+
+    // Compute lineMap using viewport width
+    const viewportWidth =
+      typeof window !== "undefined" ? window.innerWidth : 375;
+    const lineMap = computeLineMap(tokens, viewportWidth);
+
+    // Create complete TextState object
+    const textState = {
+      id: lastActiveTextId,
+      raw: historyItem.raw,
+      tokens,
+      sentenceStarts,
+      punctuation,
+      lineMap,
+    };
+
+    // Set text in state
+    setText(textState);
+
+    // Restore reading position if available
+    const savedPosition = getReadingPosition(lastActiveTextId);
+    if (savedPosition) {
+      setWordIndex(savedPosition.wordIndex);
+      setSentenceIndex(savedPosition.sentenceIndex);
+      setShowResumedToast(true);
+    } else {
+      // Start from beginning if no saved position
+      setWordIndex(0);
+      setSentenceIndex(0);
+    }
+  }, [result, hasText, setText, setWordIndex, setSentenceIndex]);
 
   // Initialize playback hook (manages RSVP loop)
   usePlayback();
@@ -181,6 +267,15 @@ export default function Home() {
       {showCalibration && (
         <Calibration
           onComplete={() => setShowCalibration(false)}
+        />
+      )}
+
+      {/* Resumed Toast */}
+      {showResumedToast && (
+        <Toast
+          message="Resumed"
+          duration={2000}
+          onDismiss={() => setShowResumedToast(false)}
         />
       )}
     </main>

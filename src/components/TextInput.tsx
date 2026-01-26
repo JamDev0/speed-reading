@@ -16,7 +16,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useAppState } from "@/contexts/AppStateContext";
 import { useWorker } from "@/hooks/useWorker";
 import { computeLineMap } from "@/lib/text";
-import { addToTextHistory, saveReadingPosition } from "@/lib/storage";
+import { addToTextHistory, saveReadingPosition, setLastActiveTextId } from "@/lib/storage";
 
 export function TextInput() {
   const { state, setText, resetPosition } = useAppState();
@@ -47,8 +47,12 @@ export function TextInput() {
       typeof window !== "undefined" ? window.innerWidth : 375;
     const lineMap = computeLineMap(tokens, viewportWidth);
 
+    // Update text history first to get the text ID
+    const textId = addToTextHistory(rawText);
+
     // Create complete TextState object
     const textState = {
+      id: textId,
       raw: rawText,
       tokens,
       sentenceStarts,
@@ -62,8 +66,8 @@ export function TextInput() {
     // Reset position to start
     resetPosition();
 
-    // Update text history
-    const textId = addToTextHistory(rawText);
+    // Save last active text ID
+    setLastActiveTextId(textId);
 
     // Auto-save reading position (at start)
     saveReadingPosition(textId, 0, 0);
@@ -115,6 +119,7 @@ export function TextInput() {
         <button
           onClick={() => {
             setText({
+              id: null,
               raw: "",
               tokens: [],
               sentenceStarts: [],

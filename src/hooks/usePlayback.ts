@@ -8,6 +8,7 @@
 import { useEffect, useRef } from "react";
 import { useAppState } from "@/contexts/AppStateContext";
 import { calculateWordInterval } from "@/lib/timing";
+import { saveReadingPosition, setLastActiveTextId } from "@/lib/storage";
 
 /**
  * Hook to manage RSVP playback
@@ -20,6 +21,8 @@ export function usePlayback() {
   const startTimeRef = useRef<number | null>(null);
   const pauseTimeRef = useRef<number | null>(null);
   const totalPausedTimeRef = useRef<number>(0);
+  const lastSaveTimeRef = useRef<number>(0);
+  const SAVE_THROTTLE_MS = 1000; // Save position every 1 second
 
   // Use refs to track current values for the loop (avoids closure issues)
   const stateRef = useRef(state);
@@ -134,6 +137,23 @@ export function usePlayback() {
           avgWpm: Math.round(avgWpm),
         });
 
+        // Throttled auto-save of reading position
+        const timeSinceLastSave = currentTime - lastSaveTimeRef.current;
+        if (timeSinceLastSave >= SAVE_THROTTLE_MS && currentState.text.id) {
+          const currentSentenceIndex = currentSentenceStarts.findIndex(
+            (start, idx) =>
+              nextWordIndex >= start &&
+              (idx === currentSentenceStarts.length - 1 ||
+                nextWordIndex < currentSentenceStarts[idx + 1])
+          );
+          saveReadingPosition(
+            currentState.text.id,
+            nextWordIndex,
+            currentSentenceIndex >= 0 ? currentSentenceIndex : 0
+          );
+          lastSaveTimeRef.current = currentTime;
+        }
+
         // Reset last update time for next word
         lastUpdateTimeRef.current = currentTime;
 
@@ -186,8 +206,27 @@ export function usePlayback() {
       lastUpdateTimeRef.current = null;
       pauseTimeRef.current = null;
       totalPausedTimeRef.current = 0;
+      lastSaveTimeRef.current = 0;
     }
   }, [wordIndex, isPlaying]);
+
+  // Save position when playback stops (idle or scrubbing)
+  useEffect(() => {
+    if (status !== "playing" && text.id && wordIndex > 0) {
+      // Find current sentence index
+      const currentSentenceIndex = sentenceStarts.findIndex(
+        (start, idx) =>
+          wordIndex >= start &&
+          (idx === sentenceStarts.length - 1 || wordIndex < sentenceStarts[idx + 1])
+      );
+      saveReadingPosition(
+        text.id,
+        wordIndex,
+        currentSentenceIndex >= 0 ? currentSentenceIndex : 0
+      );
+      setLastActiveTextId(text.id);
+    }
+  }, [status, text.id, wordIndex, sentenceStarts]);
 
   // Reset stats when starting new text
   useEffect(() => {
