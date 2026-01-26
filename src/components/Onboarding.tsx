@@ -68,6 +68,7 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
   const step2ScrubStartTimeRef = useRef<number | null>(null);
   const step2ScrubCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const step3InitialWpmSetRef = useRef<boolean>(false);
+  const step3CompleteTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Track WPM section position when settings are open in step 3
   useEffect(() => {
@@ -232,9 +233,13 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
       }
     }
     
-    // Reset step 3 initial WPM flag when leaving step 3
+    // Reset step 3 initial WPM flag and cleanup timeout when leaving step 3
     if (currentStep !== 3) {
       step3InitialWpmSetRef.current = false;
+      if (step3CompleteTimeoutRef.current) {
+        clearTimeout(step3CompleteTimeoutRef.current);
+        step3CompleteTimeoutRef.current = null;
+      }
     }
   }, [currentStep]);
 
@@ -321,15 +326,18 @@ export function Onboarding({ onComplete, isSettingsOpen = false }: OnboardingPro
       if (wpmChanged) {
         console.log('[Onboarding Step 3] WPM changed! Setting hasAdjustedWpm and scheduling completion...');
         setHasAdjustedWpm(true);
+        
+        // Clear any existing timeout
+        if (step3CompleteTimeoutRef.current) {
+          clearTimeout(step3CompleteTimeoutRef.current);
+        }
+        
         // Wait a moment then complete to give user feedback
-        const timeoutId = setTimeout(() => {
+        step3CompleteTimeoutRef.current = setTimeout(() => {
           console.log('[Onboarding Step 3] Calling handleComplete');
           handleComplete();
+          step3CompleteTimeoutRef.current = null;
         }, 1000);
-        return () => {
-          console.log('[Onboarding Step 3] Cleaning up timeout');
-          clearTimeout(timeoutId);
-        };
       }
     }
   }, [currentStep, isSettingsOpen, wpm, initialWpm, hasAdjustedWpm, handleComplete]);
